@@ -15,6 +15,7 @@ dependencies:
   # Pure-Dart protocol layer. No native plugin, so all three platforms agree.
   dsh_client:
     path: ../packages/dsh_client
+  markdown: ^7.3.1
 
 dev_dependencies:
   flutter_test:

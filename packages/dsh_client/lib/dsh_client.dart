@@ -75,6 +75,27 @@ export 'src/models/session.dart'
         asJsonObject,
         buildFollowRequest,
         decodeSessionList;
+export 'src/session/transcript.dart'
+    show
+        AssistantEntry,
+        ContextEntry,
+        FileBlock,
+        ImageBlock,
+        LiveAssistant,
+        LiveBlock,
+        MessageBlock,
+        NoticeEntry,
+        ReasoningBlock,
+        TextBlock,
+        ToolCallBlock,
+        ToolResult,
+        Transcript,
+        TranscriptEntry,
+        TranscriptSignal,
+        UnknownBlock,
+        UserEntry,
+        tryDecodeJson,
+        tryDecodeJsonObject;
 export 'src/models/interaction.dart'
     show
         ApprovalOutcome,
