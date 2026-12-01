@@ -2,6 +2,8 @@
 
 English | [中文](README.zh.md)
 
+[![CI](https://github.com/Edwin-wen/flutterharness/actions/workflows/ci.yml/badge.svg)](https://github.com/Edwin-wen/flutterharness/actions/workflows/ci.yml)
+
 A mobile client for [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 on Android, iOS and HarmonyOS, plus a direct-endpoint chat mode that needs no Host.
 

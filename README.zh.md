@@ -2,6 +2,8 @@
 
 [English](README.md) | 中文
 
+[![CI](https://github.com/Edwin-wen/flutterharness/actions/workflows/ci.yml/badge.svg)](https://github.com/Edwin-wen/flutterharness/actions/workflows/ci.yml)
+
 面向 Android、iOS、鸿蒙的 [DeepSeek Harness](https://github.com/deepseek-ai/deepseek-harness)
 手机客户端，另外提供一个不需要 Host 的直连模型模式。
 
