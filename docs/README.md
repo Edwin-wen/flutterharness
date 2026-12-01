@@ -19,6 +19,7 @@ HTTP/WebSocket 协议，UI 用原生 Flutter 重写。鸿蒙走 CPF-Flutter 适�
 | [protocol/codegen.md](protocol/codegen.md) | 从 Typert 描述符生成 Dart 强类型 API |
 | [environment.md](environment.md) | 本机工具链现状与必须先补的缺口 |
 | [roadmap.md](roadmap.md) | M0–M3 里程碑与出口标准 |
+| [direct-mode.md](direct-mode.md) | 直连模型 API 模式：能力边界与取舍 |
 | [m1-notes.md](m1-notes.md) | M1 期间从真实 Host 得到的、与设计推断不同的结论 |
 | [../app/](../app/) | Flutter 应用：配对、会话列表、对话、审批 |
 | [../packages/dsh_client/](../packages/dsh_client/) | 协议层 + 转写模型（纯 Dart） |

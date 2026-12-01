@@ -25,6 +25,13 @@ packages:
       url: "https://pub.flutter-io.cn"
     source: hosted
     version: "3.0.8"
+  direct_llm:
+    dependency: "direct main"
+    description:
+      path: "../../packages/direct_llm"
+      relative: true
+    source: path
+    version: "0.1.0"
   dsh_client:
     dependency: "direct main"
     description:

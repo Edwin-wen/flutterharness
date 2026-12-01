@@ -1,37 +1,51 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:harness_mobile/src/app.dart';
-import 'package:harness_mobile/src/platform/credential_store.dart';
+import 'package:harness_mobile/src/platform/repositories.dart';
+import 'package:direct_llm/direct_llm.dart';
 
-/// A store that answers immediately and remembers nothing.
-///
-/// Without it a launch would read real platform storage, and the tree would
-/// flip to the restore spinner mid-test.
-final class EmptyStore implements CredentialStore {
-  PairingRecord? record;
+import 'support/fake_secret_store.dart';
 
-  @override
-  String get protectionLabel => 'test';
+final class Harness {
+  Harness({String? launchUrl, DirectConfig? direct}) {
+    pairings = PairingRepository(store: FakeSecretStore());
+    directConfigs = DirectConfigRepository(store: FakeSecretStore());
+    if (launchUrl != null) pairings.save(launchUrl);
+    if (direct != null) directConfigs.save(direct);
+  }
 
-  @override
-  Future<PairingRecord?> read() async => record;
-
-  @override
-  Future<void> write(PairingRecord value) async => record = value;
-
-  @override
-  Future<void> clear() async => record = null;
+  late final PairingRepository pairings;
+  late final DirectConfigRepository directConfigs;
 }
 
-Future<void> pumpApp(WidgetTester tester, {CredentialStore? store}) async {
-  await tester.pumpWidget(HarnessApp(credentialStore: store ?? EmptyStore()));
-  // The launch tries a saved pairing first; settle that before asserting.
+Future<void> pumpApp(WidgetTester tester, Harness harness) async {
+  await tester.pumpWidget(HarnessApp(
+    pairings: harness.pairings,
+    directConfigs: harness.directConfigs,
+  ));
+  await tester.pumpAndSettle();
+}
+
+/// Walk from the mode picker into the Harness pairing form.
+Future<void> openHarnessMode(WidgetTester tester) async {
+  await tester.tap(find.text('连接 Harness Host'));
   await tester.pumpAndSettle();
 }
 
 void main() {
-  testWidgets('unpaired app shows the pairing screen', (tester) async {
-    await pumpApp(tester);
+  testWidgets('an unconfigured app offers both modes', (tester) async {
+    await pumpApp(tester, Harness());
+
+    // The two modes are not equivalent, so the choice is presented up front
+    // rather than defaulting to one.
+    expect(find.text('连接 Harness Host'), findsOneWidget);
+    expect(find.text('直连模型 API'), findsOneWidget);
+    expect(find.textContaining('只有对话'), findsOneWidget);
+  });
+
+  testWidgets('the Harness mode shows the pairing form', (tester) async {
+    await pumpApp(tester, Harness());
+    await openHarnessMode(tester);
 
     expect(find.text('连接 Harness'), findsOneWidget);
     // The hint exists because the three failure modes (403 / 401 / unreachable)
@@ -40,7 +54,8 @@ void main() {
   });
 
   testWidgets('pairing rejects an empty input', (tester) async {
-    await pumpApp(tester);
+    await pumpApp(tester, Harness());
+    await openHarnessMode(tester);
 
     await tester.tap(find.text('连接'));
     await tester.pump();
@@ -50,7 +65,8 @@ void main() {
 
   testWidgets('pairing explains a token-less line instead of failing silently',
       (tester) async {
-    await pumpApp(tester);
+    await pumpApp(tester, Harness());
+    await openHarnessMode(tester);
 
     await tester.enterText(find.byType(TextField), 'http://192.168.1.5:3080/');
     await tester.tap(find.text('连接'));
@@ -60,11 +76,32 @@ void main() {
     expect(find.textContaining('地址里没有 token'), findsOneWidget);
   });
 
-  testWidgets('a failed restore explains itself instead of showing a blank form',
+  testWidgets('a saved direct endpoint skips the picker entirely',
       (tester) async {
-    final store = EmptyStore()
-      ..record = const PairingRecord(launchUrl: 'http://127.0.0.1:1/?token=x');
-    await tester.pumpWidget(HarnessApp(credentialStore: store));
+    await pumpApp(
+      tester,
+      Harness(
+        direct: const DirectConfig(
+          baseUrl: 'https://api.deepseek.com',
+          apiKey: 'sk-test',
+          model: 'deepseek-flash',
+        ),
+      ),
+    );
+
+    // A user who only ever configured an endpoint should never see Host screens.
+    expect(find.text('直连 · 无工具'), findsOneWidget);
+    expect(find.text('deepseek-flash'), findsWidgets);
+    expect(find.text('连接 Harness Host'), findsNothing);
+  });
+
+  testWidgets('a failed restore explains itself instead of a blank form',
+      (tester) async {
+    final harness = Harness(launchUrl: 'http://127.0.0.1:1/?token=x');
+    await tester.pumpWidget(HarnessApp(
+      pairings: harness.pairings,
+      directConfigs: harness.directConfigs,
+    ));
     // Restoring performs real IO/network work, which the fake clock does not
     // advance; runAsync lets it actually finish before asserting.
     await tester.runAsync(() async {
@@ -72,10 +109,9 @@ void main() {
     });
     await tester.pumpAndSettle();
 
-    // The Host is unreachable here, so the restore fails. The user must be told
-    // why rather than being dropped on a form with no context.
+    // The Host is unreachable, so the pairing form returns with the reason
+    // rather than silently dropping the user on the picker.
     expect(find.text('连接 Harness'), findsOneWidget);
-    expect(find.textContaining('：'), findsWidgets);
     expect(
       tester.widgetList<Text>(find.byType(Text)).any(
             (text) => (text.data ?? '').contains('interactions')

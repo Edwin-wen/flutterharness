@@ -4,49 +4,23 @@ import 'dart:io';
 import 'package:flutter/services.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 
-/// A stored pairing: the Host address plus the launch token that authorizes it.
+/// Key/value storage for secrets, backed by whatever the platform can protect.
 ///
-/// The **cookie is deliberately not stored**. A Harness cookie is spent by the
-/// WebSocket it authorized, so it is worthless after the process exits; the
-/// launch token is the durable credential.
-final class PairingRecord {
-  const PairingRecord({required this.launchUrl});
+/// Values are opaque strings; callers own their own JSON. Two slots are in use:
+/// a Harness pairing (a launch token) and a direct endpoint credential (an API
+/// key). Both are owner-privileged, so neither may sit in plain preferences.
+abstract interface class SecretStore {
+  Future<String?> read(String key);
+  Future<void> write(String key, String value);
+  Future<void> delete(String key);
 
-  /// The whole line the Host printed, token included.
-  ///
-  /// Stored as one string rather than two fields so restoring cannot produce a
-  /// combination that never existed.
-  final String launchUrl;
-
-  DateTime? get issuedAt => null;
-
-  Map<String, Object?> toJson() => <String, Object?>{'launchUrl': launchUrl};
-
-  static PairingRecord? fromJson(Object? json) {
-    if (json is! Map<String, Object?>) return null;
-    final launchUrl = json['launchUrl'];
-    if (launchUrl is! String || launchUrl.isEmpty) return null;
-    return PairingRecord(launchUrl: launchUrl);
-  }
-
-  /// Do not log this: it carries an owner-privileged token.
-  @override
-  String toString() => 'PairingRecord(<redacted>)';
-}
-
-/// Where a pairing is kept between launches.
-abstract interface class CredentialStore {
-  Future<PairingRecord?> read();
-  Future<void> write(PairingRecord record);
-  Future<void> clear();
-
-  /// How the record is protected, for the settings UI to state plainly.
+  /// How values are protected, for a settings surface to state plainly.
   String get protectionLabel;
 }
 
 /// Keychain on iOS, Keystore-backed storage on Android.
-final class SecureCredentialStore implements CredentialStore {
-  SecureCredentialStore({FlutterSecureStorage? storage})
+final class SecureSecretStore implements SecretStore {
+  SecureSecretStore({FlutterSecureStorage? storage})
       : _storage = storage ??
             const FlutterSecureStorage(
               // v11 defaults to AES-GCM data with RSA-OAEP key wrapping backed
@@ -58,26 +32,20 @@ final class SecureCredentialStore implements CredentialStore {
               ),
             );
 
-  static const String _key = 'dsh.pairing.v1';
-
   final FlutterSecureStorage _storage;
 
   @override
   String get protectionLabel => '系统安全存储（Keychain / Keystore）';
 
   @override
-  Future<PairingRecord?> read() async {
-    final raw = await _storage.read(key: _key);
-    if (raw == null || raw.isEmpty) return null;
-    return PairingRecord.fromJson(jsonDecode(raw));
-  }
+  Future<String?> read(String key) => _storage.read(key: key);
 
   @override
-  Future<void> write(PairingRecord record) =>
-      _storage.write(key: _key, value: jsonEncode(record.toJson()));
+  Future<void> write(String key, String value) =>
+      _storage.write(key: key, value: value);
 
   @override
-  Future<void> clear() => _storage.delete(key: _key);
+  Future<void> delete(String key) => _storage.delete(key: key);
 }
 
 /// App-private file, for platforms with no secure-storage plugin.
@@ -86,37 +54,37 @@ final class SecureCredentialStore implements CredentialStore {
 /// sandbox can read this. It is still per-app private on a stock device, which
 /// is why it is an acceptable fallback rather than a plain-text dump in a shared
 /// directory. The UI states which tier is in use so the user is not misled.
-final class FileCredentialStore implements CredentialStore {
-  FileCredentialStore({Directory? directory})
-      : _directory = directory ?? Directory.systemTemp;
-
-  static const String _fileName = 'dsh_pairing.json';
+final class FileSecretStore implements SecretStore {
+  FileSecretStore({Directory? directory}) : _directory = directory ?? Directory.systemTemp;
 
   final Directory _directory;
 
   @override
   String get protectionLabel => '应用私有文件（本平台无系统安全存储）';
 
-  File get _file => File('${_directory.path}/$_fileName');
+  File _file(String key) => File('${_directory.path}/$key.json');
 
   @override
-  Future<PairingRecord?> read() async {
-    final file = _file;
+  Future<String?> read(String key) async {
+    final file = _file(key);
     if (!await file.exists()) return null;
+    final raw = await file.readAsString();
+    if (raw.isEmpty) return null;
+    // Stored wrapped so a corrupted file is detectable before it reaches a
+    // caller that expects structured JSON.
     try {
-      return PairingRecord.fromJson(jsonDecode(await file.readAsString()));
+      final decoded = jsonDecode(raw);
+      return decoded is Map<String, Object?> ? decoded['value'] as String? : raw;
     } on FormatException {
-      // A truncated or corrupted record is not worth crashing over: drop it and
-      // let the user pair again.
-      await clear();
+      await delete(key);
       return null;
     }
   }
 
   @override
-  Future<void> write(PairingRecord record) async {
-    final file = _file;
-    await file.writeAsString(jsonEncode(record.toJson()), flush: true);
+  Future<void> write(String key, String value) async {
+    final file = _file(key);
+    await file.writeAsString(jsonEncode({'value': value}), flush: true);
     // Best effort: on a stock device the sandbox already excludes other apps,
     // but an explicit mode keeps a shared/dev disk from being world-readable.
     try {
@@ -127,46 +95,43 @@ final class FileCredentialStore implements CredentialStore {
   }
 
   @override
-  Future<void> clear() async {
-    final file = _file;
+  Future<void> delete(String key) async {
+    final file = _file(key);
     if (await file.exists()) await file.delete();
   }
 }
 
 /// Uses the best store the platform offers, falling back when it is absent.
 ///
-/// The order matters: this app persists an owner-privileged token, so a platform
-/// with a hardware-backed store must use it. The fallback exists because
-/// OpenHarmony has no `flutter_secure_storage` implementation, and silently
-/// failing to remember the pairing would be worse than storing it privately.
-final class TieredCredentialStore implements CredentialStore {
-  TieredCredentialStore({
-    CredentialStore? secure,
-    CredentialStore? fallback,
-  })  : _secure = secure ?? SecureCredentialStore(),
-        _fallback = fallback ?? FileCredentialStore();
+/// The order matters: these values are owner-privileged, so a platform with a
+/// hardware-backed store must use it. The fallback exists because OpenHarmony
+/// has no `flutter_secure_storage` implementation, and silently forgetting a
+/// pairing would be worse than storing it privately.
+final class TieredSecretStore implements SecretStore {
+  TieredSecretStore({SecretStore? secure, SecretStore? fallback})
+      : _secure = secure ?? SecureSecretStore(),
+        _fallback = fallback ?? FileSecretStore();
 
-  final CredentialStore _secure;
-  final CredentialStore _fallback;
+  final SecretStore _secure;
+  final SecretStore _fallback;
 
-  CredentialStore? _active;
+  SecretStore? _active;
 
-  /// The store that answered, once known. Null before the first use.
-  CredentialStore? get active => _active;
+  /// The store that answered, once known.
+  SecretStore? get active => _active;
 
   @override
   String get protectionLabel => _active?.protectionLabel ?? '未知';
 
   /// Probe and pick a tier.
   ///
-  /// Called once at startup so the settings UI can report the truth before the
-  /// user relies on it.
+  /// A read is the cheapest way to prove the channel is wired: a missing
+  /// implementation throws MissingPluginException here, once, instead of failing
+  /// a user action later.
   Future<void> resolve() async {
     if (_active != null) return;
     try {
-      // A read is the cheapest way to prove the channel is wired: a missing
-      // implementation throws MissingPluginException here.
-      await _secure.read();
+      await _secure.read('__probe__');
       _active = _secure;
     } on MissingPluginException {
       _active = _fallback;
@@ -178,24 +143,31 @@ final class TieredCredentialStore implements CredentialStore {
   }
 
   @override
-  Future<PairingRecord?> read() async {
+  Future<String?> read(String key) async {
     await resolve();
-    return _active!.read();
+    return _active!.read(key);
   }
 
   @override
-  Future<void> write(PairingRecord record) async {
+  Future<void> write(String key, String value) async {
     await resolve();
-    await _active!.write(record);
+    await _active!.write(key, value);
   }
 
   @override
-  Future<void> clear() async {
+  Future<void> delete(String key) async {
     await resolve();
-    // Clear both: a tier may have changed across an upgrade.
-    await _active!.clear();
-    if (!identical(_active, _fallback)) {
-      await _fallback.clear();
-    }
+    // Delete from both: the tier may have changed across an upgrade.
+    await _active!.delete(key);
+    if (!identical(_active, _fallback)) await _fallback.delete(key);
   }
+}
+
+/// Storage keys, in one place so a migration can find them all.
+abstract final class SecretKeys {
+  /// A Harness pairing: the launch URL, token included.
+  static const String pairing = 'dsh.pairing.v1';
+
+  /// A direct model endpoint configuration.
+  static const String direct = 'dsh.direct.v1';
 }

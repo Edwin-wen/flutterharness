@@ -4,7 +4,7 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:dsh_client/generated.dart';
 import 'package:flutter/foundation.dart';
 
-import '../platform/credential_store.dart';
+import '../platform/repositories.dart';
 import 'interaction_responder.dart';
 
 /// Outcome of a pending human interaction, keyed by the Host's event id.
@@ -49,10 +49,11 @@ final class PendingQuestion {
 /// an owner-privileged secret, so it belongs in Keychain/Keystore/HUKS rather
 /// than plain preferences — deferred to M2 with the platform abstraction layer.
 class AppState extends ChangeNotifier {
-  AppState({CredentialStore? store}) : _store = store ?? TieredCredentialStore();
+  AppState({PairingRepository? pairings}) : _pairings = pairings ?? PairingRepository();
 
-  final CredentialStore _store;
+  final PairingRepository _pairings;
   bool _restoring = false;
+  bool _hadSavedPairing = false;
   bool _forgetOnNextFailure = false;
   String? _restoreMessage;
 
@@ -81,8 +82,15 @@ class AppState extends ChangeNotifier {
   /// Why the stored pairing was dropped, shown once on the pairing screen.
   String? get restoreMessage => _restoreMessage;
 
+  /// Whether this launch found a stored pairing.
+  ///
+  /// Used to keep the user in the Harness flow when a restore fails for a
+  /// transient reason: dropping them on a mode picker would discard the choice
+  /// they already made.
+  bool get hadSavedPairing => _hadSavedPairing;
+
   /// How the pairing is protected, for the settings surface.
-  String get storageProtection => _store.protectionLabel;
+  String get storageProtection => _pairings.protectionLabel;
 
   List<SessionSummary> get sessions => _sessions;
   bool get loadingSessions => _loadingSessions;
@@ -111,7 +119,10 @@ class AppState extends ChangeNotifier {
   ///
   /// Throws [FormatException] when the text carries no token, so the caller can
   /// distinguish "user pasted the wrong thing" from a network failure.
-  Future<void> pair(String launchLine) async {
+  Future<void> pair(
+    String launchLine, {
+    Duration connectTimeout = const Duration(seconds: 15),
+  }) async {
     final parsed = parseLaunchUrl(launchLine);
     if (parsed == null) {
       throw const FormatException(
@@ -128,6 +139,7 @@ class AppState extends ChangeNotifier {
     final client = DshClient(
       authority: parsed.authority,
       launchToken: () async => parsed.token,
+      connectTimeout: connectTimeout,
     );
     _client = client;
     client.states.listen((state) {
@@ -151,7 +163,7 @@ class AppState extends ChangeNotifier {
       await refreshSessions();
       // Only store a pairing that actually worked: saving a token before it is
       // proven would leave the next launch retrying a dead credential.
-      await _store.write(PairingRecord(launchUrl: launchLine));
+      await _pairings.save(launchLine);
       // A working pairing supersedes whatever the last attempt complained about.
       _restoreMessage = null;
     } catch (error) {
@@ -160,7 +172,7 @@ class AppState extends ChangeNotifier {
       // The token is a per-process credential: once the Host restarts or
       // revokes it, keeping it only produces a failing launch next time.
       if (error is DshAuthError || error is DshTrustError) {
-        await _store.clear();
+        await _pairings.clear();
         if (_forgetOnNextFailure) {
           _restoreMessage = error is DshAuthError
               ? '上次保存的配对已失效（Host 重启会换新 token），请重新粘贴地址。'
@@ -182,11 +194,13 @@ class AppState extends ChangeNotifier {
     _restoring = true;
     notifyListeners();
     try {
-      final record = await _store.read();
+      final record = await _pairings.read();
       if (record == null) return false;
+      _hadSavedPairing = true;
       _forgetOnNextFailure = true;
       try {
-        await pair(record.launchUrl);
+        // A restore the user did not ask for must not hold the launch hostage.
+        await pair(record.launchUrl, connectTimeout: const Duration(seconds: 6));
         return true;
       } on Object {
         // `pair` already recorded whether this was an auth/trust failure and
@@ -206,7 +220,7 @@ class AppState extends ChangeNotifier {
   /// Offered in the UI because Harness has no logout: this is the only way a
   /// user can make the phone forget an owner-privileged token.
   Future<void> forgetHost() async {
-    await _store.clear();
+    await _pairings.clear();
     _restoreMessage = null;
     await disconnect();
   }

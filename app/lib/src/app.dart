@@ -1,9 +1,14 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import 'package:direct_llm/direct_llm.dart';
+
+import 'pages/direct_chat_page.dart';
+import 'pages/direct_setup_page.dart';
+import 'pages/mode_picker_page.dart';
 import 'pages/pairing_page.dart';
-import 'platform/credential_store.dart';
 import 'pages/sessions_page.dart';
+import 'platform/repositories.dart';
 import 'state/app_state.dart';
 
 /// Provides [AppState] to the widget tree.
@@ -23,18 +28,21 @@ class AppScope extends InheritedNotifier<AppState> {
 }
 
 class HarnessApp extends StatefulWidget {
-  const HarnessApp({super.key, this.credentialStore});
+  const HarnessApp({super.key, this.pairings, this.directConfigs});
 
   /// Overrides where a pairing is remembered. Tests inject a fake so a launch
   /// does not touch real platform storage.
-  final CredentialStore? credentialStore;
+  final PairingRepository? pairings;
+
+  /// Overrides where the direct-endpoint configuration is remembered.
+  final DirectConfigRepository? directConfigs;
 
   @override
   State<HarnessApp> createState() => _HarnessAppState();
 }
 
 class _HarnessAppState extends State<HarnessApp> {
-  late final AppState _state = AppState(store: widget.credentialStore);
+  late final AppState _state = AppState(pairings: widget.pairings);
 
   @override
   void dispose() {
@@ -56,7 +64,7 @@ class _HarnessAppState extends State<HarnessApp> {
           ),
           useMaterial3: true,
         ),
-        home: const _Root(),
+        home: _Root(directConfigs: widget.directConfigs),
       ),
     );
   }
@@ -67,7 +75,10 @@ class _HarnessAppState extends State<HarnessApp> {
 /// Kept as a single widget rather than named routes so the "connected" state
 /// cannot be navigated around: the list is only reachable while paired.
 class _Root extends StatefulWidget {
-  const _Root();
+  const _Root({required this.directConfigs});
+
+  /// Forwarded to the direct-mode screens; null uses the real storage.
+  final DirectConfigRepository? directConfigs;
 
   @override
   State<_Root> createState() => _RootState();
@@ -88,6 +99,7 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
 
   bool _bootAttempted = false;
   String? _bootError;
+  DirectConfig? _direct;
 
   @override
   void initState() {
@@ -130,7 +142,19 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
     // A stored pairing the Host rejected is authoritative: falling back to a
     // stale build-time token would only produce a second, less useful error and
     // hide the explanation the pairing screen is about to show.
-    if (app.restoreMessage != null) return;
+    if (app.restoreMessage != null) {
+      if (mounted) setState(() {});
+      return;
+    }
+
+    // No Host reached: a configured direct endpoint takes over, so a user who
+    // only ever set one never sees the Host screens.
+    final direct = await (widget.directConfigs ?? DirectConfigRepository()).read();
+    if (direct != null) {
+      if (mounted) setState(() => _direct = direct);
+      return;
+    }
+
     if (!kDebugMode || _debugLaunchUrl.isEmpty) return;
     try {
       await app.pair(_debugLaunchUrl);
@@ -157,6 +181,18 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
         ),
       );
     }
+    final direct = _direct;
+    if (direct != null) {
+      return DirectChatPage(
+        config: direct,
+        configs: widget.directConfigs,
+        // The root owns the mode, so forgetting the endpoint returns here.
+        onForgotten: () => setState(() => _direct = null),
+      );
+    }
+    // A pairing this app already had keeps the user in the Harness flow, with the
+    // reason on screen, instead of offering a mode choice they did not ask for.
+    if (app.hadSavedPairing && _bootError == null) return const PairingPage();
     if (_bootError != null) {
       return Scaffold(
         body: Center(
@@ -167,7 +203,19 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
         ),
       );
     }
-    return const PairingPage();
+    return ModePickerPage(
+      onHarness: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(builder: (_) => const PairingPage()),
+      ),
+      onDirect: () => Navigator.of(context).push(
+        MaterialPageRoute<void>(
+          builder: (_) => DirectSetupPage(
+            configs: widget.directConfigs,
+            onReady: (config) => setState(() => _direct = config),
+          ),
+        ),
+      ),
+    );
   }
 }
 

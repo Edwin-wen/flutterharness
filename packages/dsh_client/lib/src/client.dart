@@ -48,8 +48,16 @@ final class DshClient {
     required this.authority,
     required LaunchTokenProvider launchToken,
     ConnectionInteractions interactions = ConnectionInteractions.answer,
+    Duration connectTimeout = const Duration(seconds: 15),
   })  : _launchToken = launchToken,
-        _interactions = interactions;
+        _interactions = interactions,
+        _connectTimeout = connectTimeout;
+
+  /// Bound on the token exchange.
+  ///
+  /// A launch that restores a stale pairing wants this short: an unreachable
+  /// Host otherwise stalls startup for a TCP SYN timeout before falling back.
+  final Duration _connectTimeout;
 
   final HostAuthority authority;
   final LaunchTokenProvider _launchToken;
@@ -92,6 +100,7 @@ final class DshClient {
         authority: authority,
         launchToken: token,
         interactions: _interactions,
+        timeout: _connectTimeout,
       );
       _session = session;
       _rpc = UnaryRpc(session: session);

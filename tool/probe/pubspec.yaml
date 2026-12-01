@@ -9,3 +9,5 @@ environment:
 dependencies:
   dsh_client:
     path: ../../packages/dsh_client
+  direct_llm:
+    path: ../../packages/direct_llm
