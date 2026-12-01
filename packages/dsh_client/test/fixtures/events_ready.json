@@ -1,0 +1,7 @@
+{
+  "type": "ready",
+  "clientId": "id-placeholder",
+  "host": {
+    "home": "/placeholder/path"
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "type": "assistant-stream",
+  "frame": {
+    "type": "chunk",
+    "attemptId": "id-placeholder",
+    "revision": 2,
+    "index": 0,
+    "time": 1730000000000,
+    "chunk": {
+      "type": "block-start",
+      "index": 0,
+      "blockType": "text"
+    }
+  }
+}

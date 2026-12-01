@@ -3,6 +3,7 @@
 // ignore_for_file: unused_element
 
 import '../../transport/unary_rpc.dart';
+import '../../transport/mux.dart';
 import '../../transport/mux_connection.dart';
 
 /// Remote namespace `userQuestions`.
@@ -19,9 +20,8 @@ class UserQuestionsApi {
   }
 
   /// Let one answer UI hold a live timed wait. Closing the stream releases its claim.
-  Stream<Object?> attachWait(Map<String, Object?> agent) {
-    final stream = _mux.open('userQuestions/attachWait', {'agent': agent});
-    return stream.items;
+  RemoteStream attachWait(Map<String, Object?> agent) {
+    return _mux.open('userQuestions/attachWait', {'agent': agent});
   }
 
 }

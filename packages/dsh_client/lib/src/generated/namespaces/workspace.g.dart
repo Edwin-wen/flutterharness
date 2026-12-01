@@ -3,6 +3,7 @@
 // ignore_for_file: unused_element
 
 import '../../transport/unary_rpc.dart';
+import '../../transport/mux.dart';
 import '../../transport/mux_connection.dart';
 
 /// Remote namespace `workspace`.
@@ -29,9 +30,8 @@ class WorkspaceApi {
   }
 
   /// Stream a complete Workspace baseline followed by ordered increments. A non-owner receives only the Workspaces and Sessions `allows()` admits. When a delivered Workspace is no longer admitted at its next change or the next order change, the stream sends a `replace` frame with the complete filtered state instead of a `remove`, because a Client never resurrects a removed Workspace; a `remove` frame reports a deletion and reaches only a Client that received that Workspace.
-  Stream<Object?> follow() {
-    final stream = _mux.open('workspace/follow', const <String, Object?>{});
-    return stream.items;
+  RemoteStream follow() {
+    return _mux.open('workspace/follow', const <String, Object?>{});
   }
 
   /// Initialize or reuse the default Workspace during first-use startup. The directory name is fixed, so the Host never renames or relocates an existing default; its initial title is that same name, which browser consumers label in the reader\
@@ -67,9 +67,8 @@ class WorkspaceApi {
   }
 
   /// Remove one Session\
-  Stream<Object?> unpinSession(Map<String, Object?> request) {
-    final stream = _mux.open('workspace/unpinSession', {'request': request});
-    return stream.items;
+  RemoteStream unpinSession(Map<String, Object?> request) {
+    return _mux.open('workspace/unpinSession', {'request': request});
   }
 
 }

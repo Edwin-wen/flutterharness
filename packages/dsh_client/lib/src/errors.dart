@@ -18,7 +18,9 @@ sealed class DshException implements Exception {
   final Object? cause;
 
   @override
-  String toString() => '$runtimeType: $message';
+  String toString() => cause == null
+      ? '$runtimeType: $message'
+      : '$runtimeType: $message ($cause)';
 }
 
 /// The carrier failed: DNS, TCP, TLS, timeout, socket close, or a non-2xx HTTP

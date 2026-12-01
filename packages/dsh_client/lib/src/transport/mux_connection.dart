@@ -18,6 +18,7 @@ import 'dart:async';
 import 'dart:convert';
 import 'dart:math';
 
+import 'package:web_socket_channel/io.dart';
 import 'package:web_socket_channel/web_socket_channel.dart';
 
 import '../errors.dart';
@@ -57,7 +58,17 @@ final class MuxConnection {
     HostSession session, {
     Duration timeout = const Duration(seconds: 20),
   }) async {
-    final channel = WebSocketChannel.connect(session.authority.muxWebSocketUri);
+    // The mux upgrade is authenticated: the Host calls `admit()` on it and
+    // answers 401 without the cookie. `WebSocketChannel.connect` sends no
+    // headers, so the dart:io carrier is required to attach credentials.
+    final channel = IOWebSocketChannel.connect(
+      session.authority.muxWebSocketUri,
+      headers: <String, Object>{
+        'cookie': session.cookie,
+        'host': session.authority.authority,
+      },
+      connectTimeout: timeout,
+    );
     try {
       await channel.ready.timeout(timeout);
     } on TimeoutException catch (error) {
@@ -65,7 +76,12 @@ final class MuxConnection {
       throw DshTransportError('Timed out opening the stream mux', cause: error);
     } catch (error) {
       unawaited(channel.sink.close());
-      throw DshTransportError('Could not open the stream mux', cause: error);
+      // Include the peer's own words: a failed upgrade answers 401/403/400 and
+      // the reason is only visible here.
+      throw DshTransportError(
+        'Could not open the stream mux at ${session.authority.muxWebSocketUri}',
+        cause: error,
+      );
     }
     final connection = MuxConnection._(channel, session);
     connection._listen();

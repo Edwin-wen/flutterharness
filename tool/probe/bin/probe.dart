@@ -14,6 +14,7 @@ import 'dart:async';
 import 'dart:io';
 
 import 'package:dsh_client/dsh_client.dart';
+import 'package:dsh_client/src/generated/namespaces/session.g.dart';
 
 Future<void> main(List<String> argv) async {
   final options = _parse(argv);
@@ -36,9 +37,15 @@ Future<void> main(List<String> argv) async {
   );
   _ok('cookie obtained, interactions=${session.interactions.wire}');
 
-  _step('2. unary RPC', 'session/list');
+  _step('2. stream mux', 'opening $remoteStreamMuxPath');
+  final mux = await MuxConnection.connect(session);
+  _ok('mux open');
+
+  _step('3. unary RPC', 'session/list via generated SessionApi');
   final rpc = UnaryRpc(session: session);
-  final listValue = await rpc.call('session/list', const <String, Object?>{});
+  final sessionApi = SessionApi(rpc, mux);
+  // `_request` is required by the Host even when it carries no cursor.
+  final listValue = await sessionApi.list(const <String, Object?>{});
   final sessions = decodeSessionList(listValue);
   _ok('${sessions.length} session(s)');
   for (final summary in sessions.take(5)) {
@@ -48,17 +55,12 @@ Future<void> main(List<String> argv) async {
     );
   }
 
-  _step('3. stream mux', 'opening $remoteStreamMuxPath');
-  final mux = await MuxConnection.connect(session);
-  _ok('mux open');
-
   final followId = options['follow'] ?? (sessions.isEmpty ? null : sessions.first.sessionId);
 
   if (followId != null) {
     _step('4. session/follow', followId);
-    final stream = mux.open(
-      'session/follow',
-      buildFollowArgs(SessionAddress.session(followId)),
+    final stream = sessionApi.follow(
+      buildFollowRequest(SessionAddress.session(followId)),
     );
     var sawSnapshot = false;
     var eventCount = 0;

@@ -1,0 +1,474 @@
+{
+  "items": [
+    {
+      "sessionId": "id-placeholder",
+      "updatedAt": 1730000000000,
+      "agentAvailable": true,
+      "formatStatus": "current",
+      "running": false,
+      "blank": false,
+      "cwd": "/placeholder/path",
+      "projections": {
+        "kind": "sequenced",
+        "asOfSeq": 20,
+        "values": {
+          "userQuestions": {
+            "active": [],
+            "settled": []
+          },
+          "tokenUsage": "<redacted>",
+          "title": "placeholder text",
+          "goal": null,
+          "agentPreset": "standard",
+          "modelSelection": {
+            "lastUsed": {
+              "provider": "wpsai",
+              "model": "deepseek/deepseek-v4.1-flash"
+            },
+            "next": {
+              "provider": "wpsai",
+              "model": "deepseek/deepseek-v4.1-flash"
+            }
+          },
+          "workingDirectory": "/placeholder/path",
+          "inbox": {
+            "next-turn": [],
+            "next-step": []
+          },
+          "permissions": {
+            "currentValue": "workspace-write"
+          },
+          "subagentCatalog": [],
+          "subagentTiming": {
+            "settledMs": 0
+          },
+          "subagent": null,
+          "agentTeam": {
+            "enabled": false,
+            "tasks": []
+          },
+          "plan": {
+            "active": false,
+            "pending": false
+          },
+          "conversationContinuation": null,
+          "sessionListMetadata": {
+            "blank": false,
+            "lastPromptAt": 1796101508513
+          }
+        }
+      }
+    },
+    {
+      "sessionId": "id-placeholder",
+      "updatedAt": 1730000000000,
+      "agentAvailable": true,
+      "formatStatus": "current",
+      "running": false,
+      "blank": false,
+      "cwd": "/placeholder/path",
+      "projections": {
+        "kind": "sequenced",
+        "asOfSeq": 20,
+        "values": {
+          "userQuestions": {
+            "active": [],
+            "settled": []
+          },
+          "tokenUsage": "<redacted>",
+          "title": "placeholder text",
+          "goal": null,
+          "agentPreset": "standard",
+          "modelSelection": {
+            "lastUsed": {
+              "provider": "wpsai",
+              "model": "deepseek/deepseek-v4.1-flash"
+            },
+            "next": {
+              "provider": "wpsai",
+              "model": "deepseek/deepseek-v4.1-flash"
+            }
+          },
+          "workingDirectory": "/placeholder/path",
+          "inbox": {
+            "next-turn": [],
+            "next-step": []
+          },
+          "permissions": {
+            "currentValue": "workspace-write"
+          },
+          "subagentCatalog": [],
+          "subagentTiming": {
+            "settledMs": 0
+          },
+          "subagent": null,
+          "agentTeam": {
+            "enabled": false,
+            "tasks": []
+          },
+          "plan": {
+            "active": false,
+            "pending": false
+          },
+          "conversationContinuation": null,
+          "sessionListMetadata": {
+            "blank": false,
+            "lastPromptAt": 1796101491461
+          }
+        }
+      }
+    },
+    {
+      "sessionId": "id-placeholder",
+      "updatedAt": 1730000000000,
+      "agentAvailable": false,
+      "formatStatus": "current",
+      "running": false,
+      "blank": false,
+      "cwd": "/placeholder/path",
+      "projections": {
+        "kind": "cached",
+        "asOfSeq": 19,
+        "values": {
+          "userQuestions": {
+            "active": [],
+            "settled": []
+          },
+          "tokenUsage": "<redacted>",
+          "title": "placeholder text",
+          "goal": null,
+          "agentPreset": "standard",
+          "modelSelection": {
+            "lastUsed": {
+              "provider": "deepseek-official",
+              "model": "deepseek-flash"
+            },
+            "next": {
+              "provider": "deepseek-official",
+              "model": "deepseek-flash"
+            }
+          },
+          "workingDirectory": "/placeholder/path",
+          "inbox": {
+            "next-turn": [],
+            "next-step": []
+          },
+          "permissions": {
+            "currentValue": "workspace-write"
+          },
+          "subagentCatalog": [],
+          "subagentTiming": {
+            "settledMs": 0
+          },
+          "subagent": null,
+          "agentTeam": {
+            "enabled": false,
+            "tasks": []
+          },
+          "plan": {
+            "active": false,
+            "pending": false
+          },
+          "conversationContinuation": null,
+          "sessionListMetadata": {
+            "blank": false,
+            "lastPromptAt": 1796101403250
+          }
+        }
+      }
+    },
+    {
+      "sessionId": "id-placeholder",
+      "updatedAt": 1730000000000,
+      "agentAvailable": false,
+      "formatStatus": "current",
+      "running": false,
+      "blank": false,
+      "cwd": "/placeholder/path",
+      "projections": {
+        "kind": "cached",
+        "asOfSeq": 2673,
+        "values": {
+          "userQuestions": {
+            "active": [],
+            "settled": []
+          },
+          "tokenUsage": "<redacted>",
+          "title": "placeholder text",
+          "goal": null,
+          "agentPreset": "standard",
+          "modelSelection": {
+            "lastUsed": {
+              "provider": "wpsai",
+              "model": "deepseek/deepseek-v4.1-flash"
+            },
+            "next": {
+              "provider": "wpsai",
+              "model": "deepseek/deepseek-v4.1-flash"
+            }
+          },
+          "workingDirectory": "/placeholder/path",
+          "inbox": {
+            "next-turn": [],
+            "next-step": []
+          },
+          "permissions": {
+            "currentValue": "danger-full-access"
+          },
+          "subagentCatalog": [],
+          "subagentTiming": {
+            "settledMs": 0
+          },
+          "subagent": null,
+          "agentTeam": {
+            "enabled": false,
+            "tasks": []
+          },
+          "plan": {
+            "active": false,
+            "pending": false
+          },
+          "conversationContinuation": null,
+          "sessionListMetadata": {
+            "blank": false,
+            "lastPromptAt": 1796097569304
+          }
+        }
+      }
+    },
+    {
+      "sessionId": "id-placeholder",
+      "updatedAt": 1730000000000,
+      "agentAvailable": false,
+      "formatStatus": "current",
+      "running": false,
+      "blank": false,
+      "cwd": "/placeholder/path",
+      "projections": {
+        "kind": "cached",
+        "asOfSeq": 899,
+        "values": {
+          "userQuestions": {
+            "active": [],
+            "settled": []
+          },
+          "tokenUsage": "<redacted>",
+          "title": "placeholder text",
+          "goal": null,
+          "agentPreset": "standard",
+          "modelSelection": {
+            "lastUsed": {
+              "provider": "wpsai",
+              "model": "deepseek/deepseek-v4.1-flash"
+            },
+            "next": {
+              "provider": "wpsai",
+              "model": "deepseek/deepseek-v4.1-flash"
+            }
+          },
+          "workingDirectory": "/placeholder/path",
+          "inbox": {
+            "next-turn": [],
+            "next-step": []
+          },
+          "permissions": {
+            "currentValue": "danger-full-access"
+          },
+          "subagentCatalog": [],
+          "subagentTiming": {
+            "settledMs": 0
+          },
+          "subagent": null,
+          "agentTeam": {
+            "enabled": false,
+            "tasks": []
+          },
+          "plan": {
+            "active": false,
+            "pending": false
+          },
+          "conversationContinuation": null,
+          "sessionListMetadata": {
+            "blank": false,
+            "lastPromptAt": 1795771116570
+          }
+        }
+      }
+    },
+    {
+      "sessionId": "id-placeholder",
+      "updatedAt": 1730000000000,
+      "agentAvailable": false,
+      "formatStatus": "current",
+      "running": false,
+      "blank": false,
+      "cwd": "/placeholder/path",
+      "projections": {
+        "kind": "cached",
+        "asOfSeq": 415,
+        "values": {
+          "userQuestions": {
+            "active": [],
+            "settled": []
+          },
+          "tokenUsage": "<redacted>",
+          "title": "placeholder text",
+          "goal": null,
+          "agentPreset": "standard",
+          "modelSelection": {
+            "lastUsed": {
+              "provider": "deepseek-account",
+              "model": "deepseek-flash",
+              "reasoningEffort": "max"
+            },
+            "next": {
+              "provider": "deepseek-account",
+              "model": "deepseek-flash",
+              "reasoningEffort": "max"
+            }
+          },
+          "workingDirectory": "/placeholder/path",
+          "inbox": {
+            "next-turn": [],
+            "next-step": []
+          },
+          "permissions": {
+            "currentValue": "danger-full-access"
+          },
+          "subagentCatalog": [],
+          "subagentTiming": {
+            "settledMs": 0
+          },
+          "subagent": null,
+          "agentTeam": {
+            "enabled": false,
+            "tasks": []
+          },
+          "plan": {
+            "active": false,
+            "pending": false
+          },
+          "conversationContinuation": null,
+          "sessionListMetadata": {
+            "blank": false,
+            "lastPromptAt": 1795765838960
+          }
+        }
+      }
+    },
+    {
+      "sessionId": "id-placeholder",
+      "updatedAt": 1730000000000,
+      "agentAvailable": false,
+      "formatStatus": "current",
+      "running": false,
+      "blank": false,
+      "cwd": "/placeholder/path",
+      "projections": {
+        "kind": "cached",
+        "asOfSeq": 32,
+        "values": {
+          "userQuestions": {
+            "active": [],
+            "settled": []
+          },
+          "tokenUsage": "<redacted>",
+          "title": "placeholder text",
+          "goal": null,
+          "agentPreset": "standard",
+          "modelSelection": {
+            "lastUsed": {
+              "provider": "deepseek-account",
+              "model": "deepseek-flash",
+              "reasoningEffort": "high"
+            },
+            "next": {
+              "provider": "deepseek-account",
+              "model": "deepseek-flash",
+              "reasoningEffort": "high"
+            }
+          },
+          "workingDirectory": "/placeholder/path",
+          "inbox": {
+            "next-turn": [],
+            "next-step": []
+          },
+          "permissions": {
+            "currentValue": "danger-full-access"
+          },
+          "subagentCatalog": [],
+          "subagentTiming": {
+            "settledMs": 0
+          },
+          "subagent": null,
+          "agentTeam": {
+            "enabled": false,
+            "tasks": []
+          },
+          "plan": {
+            "active": false,
+            "pending": false
+          },
+          "conversationContinuation": null,
+          "sessionListMetadata": {
+            "blank": false,
+            "lastPromptAt": 1795764656611
+          }
+        }
+      }
+    },
+    {
+      "sessionId": "id-placeholder",
+      "updatedAt": 1730000000000,
+      "agentAvailable": false,
+      "formatStatus": "current",
+      "running": false,
+      "blank": true,
+      "cwd": "/placeholder/path",
+      "projections": {
+        "kind": "cached",
+        "asOfSeq": 4,
+        "values": {
+          "userQuestions": {
+            "active": [],
+            "settled": []
+          },
+          "tokenUsage": "<redacted>",
+          "title": null,
+          "goal": null,
+          "agentPreset": "cordis",
+          "modelSelection": {
+            "lastUsed": null,
+            "next": null
+          },
+          "workingDirectory": "/placeholder/path",
+          "inbox": {
+            "next-turn": [],
+            "next-step": []
+          },
+          "permissions": {
+            "currentValue": "workspace-write"
+          },
+          "subagentCatalog": [],
+          "subagentTiming": {
+            "settledMs": 0
+          },
+          "subagent": null,
+          "agentTeam": {
+            "enabled": false,
+            "tasks": []
+          },
+          "plan": {
+            "active": false,
+            "pending": false
+          },
+          "conversationContinuation": null,
+          "sessionListMetadata": {
+            "blank": true,
+            "lastPromptAt": null
+          }
+        }
+      }
+    }
+  ]
+}

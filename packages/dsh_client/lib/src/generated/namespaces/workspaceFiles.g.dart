@@ -3,6 +3,7 @@
 // ignore_for_file: unused_element
 
 import '../../transport/unary_rpc.dart';
+import '../../transport/mux.dart';
 import '../../transport/mux_connection.dart';
 
 /// Remote namespace `workspaceFiles`.
@@ -16,9 +17,8 @@ class WorkspaceFilesApi {
   /// Watch one file or a directory\
   ///
   /// Weakly typed: typert tool schema: selected union branches overlap or have no required discriminator
-  Stream<Object?> changes(Map<String, Object?> workspaceFileScope) {
-    final stream = _mux.open('workspaceFiles/changes', {'workspaceFileScope': workspaceFileScope});
-    return stream.items;
+  RemoteStream changes(Map<String, Object?> workspaceFileScope) {
+    return _mux.open('workspaceFiles/changes', {'workspaceFileScope': workspaceFileScope});
   }
 
   /// List the direct children of one directory inside the Session\
@@ -44,9 +44,8 @@ class WorkspaceFilesApi {
   }
 
   /// Report one regular file\
-  Stream<Object?> stat(Map<String, Object?> workspaceFileScope) {
-    final stream = _mux.open('workspaceFiles/stat', {'workspaceFileScope': workspaceFileScope});
-    return stream.items;
+  RemoteStream stat(Map<String, Object?> workspaceFileScope) {
+    return _mux.open('workspaceFiles/stat', {'workspaceFileScope': workspaceFileScope});
   }
 
 }

@@ -21,6 +21,10 @@
 
 请求 `{ cursor?: string }`，响应：
 
+> **实测踩坑**：`session/list` 的 `cursor` 是可选的，但参数本身是**必填**的，且参数名是
+> `_request`（带下划线）。所以 `args` 必须是 `{"_request": {}}`，传 `{}` 会得到
+> `args fields do not match the descriptor: missing "_request"`。
+
 ```jsonc
 { "items": [{
   "sessionId": "...",
@@ -78,14 +82,21 @@
 ### 2.1 打开
 
 ```jsonc
-// payload.args
+// payload.args —— 注意整体包在 request 下
 {
-  "address": { "kind": "session", "sessionId": "..." },
-  "assistantStream": true,      // 必须为 true 才能拿到流式 token
-  "maxMessages": 50,
-  "turnWindow": { "minMessages": 20, "minTurns": 5 }
+  "request": {
+    "address": { "kind": "session", "sessionId": "..." },
+    "assistantStream": true,      // 必须为 true 才能拿到流式 token
+    "maxMessages": 50,
+    "turnWindow": { "minMessages": 20, "minTurns": 5 }
+  }
 }
 ```
+
+> **实测踩坑**：这个端点的描述符参数名是 `request`，所以 wire 上是 `args.request`，
+> **不是**把 `address`/`assistantStream` 平铺到 `args` 上。平铺会被拒绝：
+> `args fields do not match the descriptor: missing "request"; unexpected "address", "assistantStream"`。
+> 这是"参数名即 wire 字段名"这条规则的直接后果，`session/prompt`、`session/create` 同理。
 
 子 agent 的地址形态：
 

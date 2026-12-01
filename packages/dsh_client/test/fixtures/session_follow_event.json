@@ -1,0 +1,28 @@
+{
+  "type": "event",
+  "event": {
+    "type": "agent/inbox/spliced",
+    "seq": 3,
+    "time": 1730000000000,
+    "data": {
+      "target": "next-turn",
+      "start": 0,
+      "inserted": [
+        {
+          "content": [
+            {
+              "type": "text",
+              "text": "placeholder text"
+            }
+          ],
+          "source": {
+            "kind": "user",
+            "rpcId": "id-placeholder"
+          },
+          "role": "user",
+          "id": "id-placeholder"
+        }
+      ]
+    }
+  }
+}

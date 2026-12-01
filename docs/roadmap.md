@@ -14,26 +14,50 @@
 - [ ] iOS **真机**跑通 Hello World（设备 `framework-iPhone` / iOS 18.3.1 已连通）
 - [ ] 鸿蒙**真机**跑通 HAP（设备 `FMR0223C13000138` / API 26 已连通）
 
-> 2026-12-01 复核：IDE、SDK、签名证书、两台真机均已就绪。
-> 唯一硬阻塞是 **Flutter SDK 尚未安装**。
+> 2026-12-01 进展：两个 Flutter SDK 已安装并对齐到同一上游版本；
+> HarmonyOS HAP 与 iOS 均已构建成功；Android 首次构建在装 NDK。
+> 见 [environment.md](environment.md)。
 
 ### M0-b 协议连通性验证
 
-用一个**最小的 Dart 命令行程序**（不涉及 UI）打通：
+工具已就绪：`tool/probe/bin/probe.dart`（纯 Dart CLI，不涉及 UI）。
 
-- [ ] `/connect` 换到 cookie，且能通过信任栅栏
-- [ ] `POST /api/session/list` 拿到真实会话列表
-- [ ] 打开 `/api/remote.mux`，`open` 一条 `session/follow`，收到 `snapshot`
-- [ ] 收到至少一个 `assistant-stream` 的 `chunk` 帧（需在桌面上发一条消息触发）
-- [ ] 打开 `$events`，收到 `ready` 帧
+```sh
+source tool/env.sh && use_official
+dart run tool/probe/bin/probe.dart --url "<dsh web: 的完整 URL>" --watch
+```
+
+- [x] `/connect` 换到 cookie，且能通过信任栅栏
+- [x] `POST /api/session/list` 拿到真实会话列表
+- [x] 打开 `/api/remote.mux`，`open` 一条 `session/follow`，收到 `snapshot`
+- [x] 收到至少一个 `assistant-stream` 的 `chunk` 帧（需在桌面上发一条消息触发）
+- [x] 打开 `$events`，收到 `ready` 帧
+
+> **2026-12-01 实测全部通过**（Host 0.2.2-rc.5，以 `--host 10.13.146.32 --trusted-host`
+> 启动）：
+> ```
+> ✓ cookie obtained, interactions=answer
+> ✓ mux open
+> ✓ 9 session(s)
+> ✓ snapshot cursor=2592 records=326
+> ✓ first chunk: {type: block-start, index: 0, blockType: text}
+> ✓ chunks=5 events=18  (含 assistant/message)
+> ✓ event channel ready
+> ```
+> 同一条链路在 **Android 模拟器上的 App 内**也跑通了：connected → mux open →
+> `session/list -> 9 session(s)` → `snapshot cursor=20 records=21` → PROBE PASSED。
 
 > 这一步刻意**不用 Flutter**，用纯 Dart CLI 跑。理由：把协议问题和 UI/平台问题
 > 彻底隔离，出问题时不需要怀疑是不是 WebView/网络插件/平台差异。
 
 ### M0-c 录制回放基线
 
-- [ ] 从 M0-b 的通信中录制真实帧，存为 `test/fixtures/`
-- [ ] 写解析器单测，直接回放 fixture
+- [x] 回放工具：`packages/dsh_client/tool/replay_fixtures.dart`
+- [x] fixture 约定：`packages/dsh_client/test/fixtures/README.md`
+- [x] 录制工具：`tool/probe/bin/record_fixtures.dart`
+- [x] 从真 Host 录制 5 个 fixture（已脱敏：路径/ID/文本替换为占位符，字段与类型保留）
+- [x] 回放测试：`packages/dsh_client/test/fixture_replay_test.dart`（6 条）
+- [x] 有一条测试专门检查 fixture 不含 `/Users/` 与 token
 
 这个投入在 M1 会十倍收回：所有后续 UI bug 都能先在单测层排除协议因素。
 

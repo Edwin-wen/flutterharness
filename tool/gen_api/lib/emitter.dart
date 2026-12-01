@@ -33,7 +33,11 @@ String emitNamespace(String namespace, List<Endpoint> endpoints) {
   final needsUnary = endpoints.any((endpoint) => !endpoint.isStream);
   final needsMux = endpoints.any((endpoint) => endpoint.isStream);
   if (needsUnary) buffer.writeln("import '../../transport/unary_rpc.dart';");
-  if (needsMux) buffer.writeln("import '../../transport/mux_connection.dart';");
+  if (needsMux) {
+    // `MuxConnection` lives in mux_connection.dart, `RemoteStream` in mux.dart.
+    buffer.writeln("import '../../transport/mux.dart';");
+    buffer.writeln("import '../../transport/mux_connection.dart';");
+  }
   buffer.writeln();
   buffer.writeln('/// Remote namespace `$namespace`.');
   buffer.writeln('class $className {');
@@ -64,7 +68,7 @@ String emitNamespace(String namespace, List<Endpoint> endpoints) {
 
 void _emitEndpoint(StringBuffer buffer, String namespace, Endpoint endpoint) {
   final returnType = endpoint.isStream
-      ? 'Stream<Object?>'
+      ? 'RemoteStream'
       : _resultTypeName(endpoint);
 
   // Doc comment: the Host's description, then any type caveat.
@@ -86,8 +90,7 @@ void _emitEndpoint(StringBuffer buffer, String namespace, Endpoint endpoint) {
     final args = endpoint.parameters.isEmpty
         ? 'const <String, Object?>{}'
         : '{${endpoint.parameters.map((p) => "'${p.name}': ${p.dartName}").join(', ')}}';
-    buffer.writeln("    final stream = _mux.open('${endpoint.endpoint}', $args);");
-    buffer.writeln('    return stream.items;');
+    buffer.writeln("    return _mux.open('${endpoint.endpoint}', $args);");
   } else {
     final args = endpoint.parameters.isEmpty
         ? 'const <String, Object?>{}'

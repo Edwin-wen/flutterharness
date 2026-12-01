@@ -1,4 +1,5 @@
 import 'package:dsh_client/dsh_client.dart';
+import 'package:dsh_client/generated.dart';
 import 'package:flutter/material.dart';
 
 /// Pairing and connection verification.
@@ -77,23 +78,20 @@ class _PairingPageState extends State<PairingPage> {
       await client.connect();
       _append('paired, mux open');
 
+      final api = SessionApi(client.rpc!, client.mux!);
       final sessions = decodeSessionList(
-        await client.rpc!.call('session/list', const <String, Object?>{}),
+        await api.list(const <String, Object?>{}),
       );
       _append('session/list -> ${sessions.length} session(s)');
       for (final summary in sessions.take(5)) {
-        _append(
-          '  ${summary.sessionId.substring(0, summary.sessionId.length.clamp(0, 8))} '
-          'running=${summary.running}',
-        );
+        _append('  ${_shortId(summary.sessionId)} running=${summary.running}');
       }
 
       if (sessions.isNotEmpty) {
         final id = sessions.first.sessionId;
         _append('opening session/follow on $id');
-        final stream = client.openStream(
-          'session/follow',
-          buildFollowArgs(SessionAddress.session(id)),
+        final stream = api.follow(
+          buildFollowRequest(SessionAddress.session(id)),
         );
         await for (final item in stream.items.timeout(
           const Duration(seconds: 15),
@@ -118,11 +116,19 @@ class _PairingPageState extends State<PairingPage> {
     } on DshRemoteError catch (error) {
       _append('HOST ERROR ${error.code}: ${error.message}');
     } on DshException catch (error) {
+      // `error.toString()` now appends the cause, which is where the Host's own
+      // reason (status code, handshake refusal) actually appears.
       _append('FAILED: $error');
     } finally {
       await sub.cancel();
       if (mounted) setState(() => _busy = false);
     }
+  }
+
+  /// A Session id is `session-<uuid>`; the useful part is the first hex group.
+  String _shortId(String id) {
+    final withoutPrefix = id.startsWith('session-') ? id.substring(8) : id;
+    return withoutPrefix.length <= 8 ? withoutPrefix : withoutPrefix.substring(0, 8);
   }
 
   @override

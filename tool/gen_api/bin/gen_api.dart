@@ -58,7 +58,27 @@ Future<void> main(List<String> argv) async {
         }
       }
     }
-    stdout.writeln('wrote $files namespace files to ${target.path}');
+    // The app imports one public entry point, never lib/src paths, so the
+    // internal layout can change on regeneration without touching callers.
+    final stems = <String>[];
+    for (final scan in scans) {
+      for (final endpoint in scan.endpoints) {
+        if (!stems.contains(endpoint.namespace)) stems.add(endpoint.namespace);
+      }
+    }
+    stems.sort();
+    final index = StringBuffer()
+      ..writeln('// GENERATED — do not edit by hand.')
+      ..writeln('/// Generated Remote namespace clients.')
+      ..writeln('///')
+      ..writeln('/// Public entry point: import this, never `src/generated/...`.')
+      ..writeln('library;')
+      ..writeln();
+    for (final stem in stems) {
+      index.writeln("export 'src/generated/namespaces/$stem.g.dart';");
+    }
+    File('$outDir/generated.dart').writeAsStringSync(index.toString());
+    stdout.writeln('wrote $files namespace files + generated.dart to $outDir');
   }
 
   stdout.writeln('');

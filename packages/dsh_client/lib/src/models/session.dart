@@ -503,11 +503,17 @@ List<SessionSummary> decodeSessionList(Object? value) {
   return items.map(SessionSummary.fromJson).toList(growable: false);
 }
 
-/// Build the `session/follow` argument object.
+/// Build the `session/follow` **request** object.
+///
+/// Endpoints whose descriptor parameter is named `request` take their whole
+/// payload under one key: the wire `args` is `{'request': <this map>}`, not the
+/// map's fields flattened. Passing the fields directly is rejected with
+/// `gateway/arguments-invalid` naming both a missing `request` and the
+/// unexpected siblings.
 ///
 /// [assistantStream] must be true to receive token deltas at all; the Host
 /// omits them otherwise.
-Map<String, Object?> buildFollowArgs(
+Map<String, Object?> buildFollowRequest(
   SessionAddress address, {
   bool assistantStream = true,
   int? maxMessages,

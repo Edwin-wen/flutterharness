@@ -3,6 +3,7 @@
 // ignore_for_file: unused_element
 
 import '../../transport/unary_rpc.dart';
+import '../../transport/mux.dart';
 import '../../transport/mux_connection.dart';
 
 /// Remote namespace `speech`.
@@ -33,9 +34,8 @@ class SpeechApi {
   }
 
   /// Follow provider readiness independently of Session and preparation lifetimes.
-  Stream<Object?> follow() {
-    final stream = _mux.open('speech/follow', const <String, Object?>{});
-    return stream.items;
+  RemoteStream follow() {
+    return _mux.open('speech/follow', const <String, Object?>{});
   }
 
   /// Start or join one Host-owned preparation task.
@@ -46,9 +46,8 @@ class SpeechApi {
   }
 
   /// Validate and transcribe one recording through the explicit provider selection.
-  Stream<Object?> transcribe(Map<String, Object?> request) {
-    final stream = _mux.open('speech/transcribe', {'request': request});
-    return stream.items;
+  RemoteStream transcribe(Map<String, Object?> request) {
+    return _mux.open('speech/transcribe', {'request': request});
   }
 
 }

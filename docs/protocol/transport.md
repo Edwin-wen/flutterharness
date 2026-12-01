@@ -113,6 +113,11 @@ Dart 侧需要自行组装 `MimeMultipart` 解析。**建议 v1 先只支持 JSO
 `/api/remote.mux` 的升级请求同样要过 `admit()`：即需要上面那颗 cookie。
 **一条 cookie 对应一条 socket** —— socket 关闭后，用同一 cookie 的后续 HTTP 请求会被拒绝。
 
+> **实测踩坑**：Dart 的 `WebSocketChannel.connect()` **不发送任何 header**，用它连 mux 会被
+> Host 以升级失败拒绝，而错误信息只有 "could not open"。必须用 `IOWebSocketChannel.connect`
+> 并显式带上 `cookie` 与 `host` 头。这个坑在桌面 CLI 上不会暴露（因为它跑在 loopback，
+> 但正确做法同样需要 header）。
+
 ### 5.2 客户端 → 服务端
 
 ```jsonc

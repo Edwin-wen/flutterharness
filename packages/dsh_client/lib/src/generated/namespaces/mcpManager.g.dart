@@ -3,6 +3,7 @@
 // ignore_for_file: unused_element
 
 import '../../transport/unary_rpc.dart';
+import '../../transport/mux.dart';
 import '../../transport/mux_connection.dart';
 
 /// Remote namespace `mcpManager`.
@@ -26,9 +27,8 @@ class McpManagerApi {
   }
 
   /// Stream server views for a management surface: the current list on subscription, then the complete list again after each status or entry change.
-  Stream<Object?> watch() {
-    final stream = _mux.open('mcpManager/watch', const <String, Object?>{});
-    return stream.items;
+  RemoteStream watch() {
+    return _mux.open('mcpManager/watch', const <String, Object?>{});
   }
 
 }

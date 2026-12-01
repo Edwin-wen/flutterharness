@@ -3,6 +3,7 @@
 // ignore_for_file: unused_element
 
 import '../../transport/unary_rpc.dart';
+import '../../transport/mux.dart';
 import '../../transport/mux_connection.dart';
 
 /// Remote namespace `terminal`.
@@ -14,9 +15,8 @@ class TerminalApi {
   final MuxConnection _mux;
 
   /// Attach terminal input and output to one physical Remote stream.
-  Stream<Object?> attach(Map<String, Object?> agent) {
-    final stream = _mux.open('terminal/attach', {'agent': agent});
-    return stream.items;
+  RemoteStream attach(Map<String, Object?> agent) {
+    return _mux.open('terminal/attach', {'agent': agent});
   }
 
   /// Close an identity to future creation and kill its process range; repeated closes succeed.
@@ -49,9 +49,8 @@ class TerminalApi {
   }
 
   /// Retain an existing terminal for a window without activating its Agent or taking input control.
-  Stream<Object?> retain(Map<String, Object?> sessionId) {
-    final stream = _mux.open('terminal/retain', {'sessionId': sessionId});
-    return stream.items;
+  RemoteStream retain(Map<String, Object?> sessionId) {
+    return _mux.open('terminal/retain', {'sessionId': sessionId});
   }
 
   /// Discover installed shells in the Session\
@@ -60,9 +59,8 @@ class TerminalApi {
   }
 
   /// Stream the Session\
-  Stream<Object?> watch(Map<String, Object?> sessionId) {
-    final stream = _mux.open('terminal/watch', {'sessionId': sessionId});
-    return stream.items;
+  RemoteStream watch(Map<String, Object?> sessionId) {
+    return _mux.open('terminal/watch', {'sessionId': sessionId});
   }
 
 }

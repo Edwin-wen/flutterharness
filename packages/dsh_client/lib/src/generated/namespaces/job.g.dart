@@ -3,6 +3,7 @@
 // ignore_for_file: unused_element
 
 import '../../transport/unary_rpc.dart';
+import '../../transport/mux.dart';
 import '../../transport/mux_connection.dart';
 
 /// Remote namespace `job`.
@@ -14,9 +15,8 @@ class JobApi {
   final MuxConnection _mux;
 
   /// Stream one job\
-  Stream<Object?> follow(Map<String, Object?> request) {
-    final stream = _mux.open('job/follow', {'request': request});
-    return stream.items;
+  RemoteStream follow(Map<String, Object?> request) {
+    return _mux.open('job/follow', {'request': request});
   }
 
   /// Kill one background job on a human\
@@ -25,9 +25,8 @@ class JobApi {
   }
 
   /// Stream the jobs one session can see — its own plus every unowned job — as whole-set frames: one on open, then one after each coalesced burst of lifecycle commits. The stream has no natural end; the carrier closes it.
-  Stream<Object?> list(Map<String, Object?> request) {
-    final stream = _mux.open('job/list', {'request': request});
-    return stream.items;
+  RemoteStream list(Map<String, Object?> request) {
+    return _mux.open('job/list', {'request': request});
   }
 
 }

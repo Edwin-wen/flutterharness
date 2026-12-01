@@ -3,6 +3,7 @@
 // ignore_for_file: unused_element
 
 import '../../transport/unary_rpc.dart';
+import '../../transport/mux.dart';
 import '../../transport/mux_connection.dart';
 
 /// Remote namespace `account`.
@@ -64,15 +65,13 @@ class AccountApi {
   }
 
   /// Stream account state without the Host-only identity subscription option.
-  Stream<Object?> watch() {
-    final stream = _mux.open('account/watch', const <String, Object?>{});
-    return stream.items;
+  RemoteStream watch() {
+    return _mux.open('account/watch', const <String, Object?>{});
   }
 
   /// Subscribe to live credential expiry without replay.
-  Stream<Object?> watchExpiry() {
-    final stream = _mux.open('account/watchExpiry', const <String, Object?>{});
-    return stream.items;
+  RemoteStream watchExpiry() {
+    return _mux.open('account/watchExpiry', const <String, Object?>{});
   }
 
 }

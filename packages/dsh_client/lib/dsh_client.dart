@@ -73,7 +73,7 @@ export 'src/models/session.dart'
         SessionWireHeader,
         SubagentMode,
         asJsonObject,
-        buildFollowArgs,
+        buildFollowRequest,
         decodeSessionList;
 export 'src/models/interaction.dart'
     show

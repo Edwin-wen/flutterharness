@@ -3,6 +3,7 @@
 // ignore_for_file: unused_element
 
 import '../../transport/unary_rpc.dart';
+import '../../transport/mux.dart';
 import '../../transport/mux_connection.dart';
 
 /// Remote namespace `productAnalytics`.
@@ -26,9 +27,8 @@ class ProductAnalyticsApi {
   }
 
   /// Stream the effective policy initially and after live configuration edits.
-  Stream<Object?> watchPolicy() {
-    final stream = _mux.open('productAnalytics/watchPolicy', const <String, Object?>{});
-    return stream.items;
+  RemoteStream watchPolicy() {
+    return _mux.open('productAnalytics/watchPolicy', const <String, Object?>{});
   }
 
 }

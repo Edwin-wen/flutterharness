@@ -45,7 +45,9 @@ PUB_HOSTED_URL=https://pub.flutter-io.cn
 |---|---|---|
 | HarmonyOS | `flutter build hap --debug` | ✅ **构建成功**，产出 `entry-default-unsigned.hap`（94 MB） |
 | iOS | `flutter build ios --debug --no-codesign` | ✅ `Built build/ios/iphoneos/Runner.app` |
-| Android | `flutter build apk --debug` | ⏳ 首次 Gradle 下载中 |
+| Android | `flutter build apk --debug` | ✅ `app-debug.apk`（140 MB） |
+
+三端产物均已生成，且 **Android 已在模拟器上实际安装、启动、连上真 Host**。
 
 ### 唯一未通的环节：鸿蒙 HAP 签名
 
@@ -92,6 +94,7 @@ PUB_HOSTED_URL=https://pub.flutter-io.cn
 | CocoaPods | 1.16.2 |
 | Android SDK | platforms 30–37、build-tools 30–36、NDK 21/27 |
 | cmdline-tools | ✅ 本次补装（13114758），licenses 已接受 |
+| NDK 28.2 | ✅ Flutter 3.44.9 要求，Gradle 首次构建时自动安装 |
 | JDK | 17.0.14 |
 | 鸿蒙签名证书 | `~/.ohos/config/` 7 套，其中 1 套匹配本机 |
 
@@ -149,8 +152,28 @@ DevEco **26.0.0 Release**。当前 26.0.1 Beta1 属未验证组合，**但 HAP �
 - [x] `flutter create --platforms ohos` 生成 `ohos/`
 - [x] **鸿蒙 HAP 构建成功**（待签名）
 - [x] **iOS 构建成功**
-- [ ] Android APK 构建（Gradle 首次下载中）
+- [x] Android APK 构建
 - [ ] 鸿蒙真机安装运行（需签名）
 - [ ] iOS 真机安装运行
-- [ ] Android 模拟器运行
-- [ ] 纯 Dart CLI 打通 Host（`tool/probe`，需可访问的 Host）
+- [x] Android 模拟器运行
+- [x] 纯 Dart CLI 打通 Host（`tool/probe`，已对真 Host 实测）
+- [x] Android 模拟器内 App 连真 Host 成功（`session/list` + `session/follow`）
+
+
+## 八、Host 侧已完成的配置（2026-12-01）
+
+为了让手机能连上，Host 侧做了两处调整，均已生效：
+
+1. **模型路由**：`~/.dsh/profiles/web/cordis.patch.yml` 原本是空数组，web profile
+   因此没有任何可用模型。已从 desktop profile 复制 `agent-default-model` 与
+   `llm-pi-ai` 两段（provider `wpsai`），使 web profile 能真正跑 agent。
+
+   > 这是 Host 侧配置，不属于 App 代码。换机器部署时同样需要。
+
+2. **启动参数**：
+   ```sh
+   dsh --profile web --no-open \
+       --host 10.13.146.32 --port 3080 \
+       --trusted-host 10.13.146.32:3080
+   ```
+   详见 [../tool/setup_host.md](../tool/setup_host.md)。

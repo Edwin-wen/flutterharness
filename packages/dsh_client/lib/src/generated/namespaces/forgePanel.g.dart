@@ -3,6 +3,7 @@
 // ignore_for_file: unused_element
 
 import '../../transport/unary_rpc.dart';
+import '../../transport/mux.dart';
 import '../../transport/mux_connection.dart';
 
 /// Remote namespace `forgePanel`.
@@ -53,9 +54,8 @@ class ForgePanelApi {
   }
 
   /// Stream the last known state of every change request that a listed Session the caller may read binds: the stored states first, then each state a poll changes or a new binding reveals. Listing reads no Session log: loaded Sessions report their bindings, others the cached Session summary, and a Session without one shows nothing until it is opened. Closed requests are polled at the idle cadence so reopening is observed. The stream ends when `signal` aborts or the Remote stops.
-  Stream<Object?> changeRequestStates() {
-    final stream = _mux.open('forgePanel/changeRequestStates', const <String, Object?>{});
-    return stream.items;
+  RemoteStream changeRequestStates() {
+    return _mux.open('forgePanel/changeRequestStates', const <String, Object?>{});
   }
 
   /// Read one file of a change request\
@@ -92,9 +92,8 @@ class ForgePanelApi {
   /// Stream the panel state of a Session: the current state first, then each later state. Intermediate states may be skipped when the reader is slower than the updates. The stream ends when `signal` aborts or the Remote stops.
   ///
   /// Weakly typed: typert tool schema: selected union branches overlap or have no required discriminator
-  Stream<Object?> follow(Map<String, Object?> session) {
-    final stream = _mux.open('forgePanel/follow', {'session': session});
-    return stream.items;
+  RemoteStream follow(Map<String, Object?> session) {
+    return _mux.open('forgePanel/follow', {'session': session});
   }
 
   /// List the commits of the `branch` scope of the Session\
@@ -207,9 +206,8 @@ class ForgePanelApi {
   }
 
   /// Read or await the worktree service\
-  Stream<Object?> worktreeCleanup(Map<String, Object?> session) {
-    final stream = _mux.open('forgePanel/worktreeCleanup', {'session': session});
-    return stream.items;
+  RemoteStream worktreeCleanup(Map<String, Object?> session) {
+    return _mux.open('forgePanel/worktreeCleanup', {'session': session});
   }
 
 }

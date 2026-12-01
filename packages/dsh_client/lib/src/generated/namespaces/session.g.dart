@@ -3,6 +3,7 @@
 // ignore_for_file: unused_element
 
 import '../../transport/unary_rpc.dart';
+import '../../transport/mux.dart';
 import '../../transport/mux_connection.dart';
 
 /// Remote namespace `session`.
@@ -31,9 +32,8 @@ class SessionApi {
   /// Stream a complete live-control baseline followed by replacement frames.
   ///
   /// Weakly typed: typert tool schema: selected dictionaries require string keys and unconstrained JSON values
-  Stream<Object?> control() {
-    final stream = _mux.open('session/control', const <String, Object?>{});
-    return stream.items;
+  RemoteStream control() {
+    return _mux.open('session/control', const <String, Object?>{});
   }
 
   /// Create one ordinary Session for a new conversation, reusing the named blank Session while it is reusable.
@@ -49,9 +49,8 @@ class SessionApi {
   /// Follow one Session log from its opening or resume cursor.
   ///
   /// Weakly typed: typert tool schema: selected dictionaries require string keys and unconstrained JSON values
-  Stream<Object?> follow(Map<String, Object?> request) {
-    final stream = _mux.open('session/follow', {'request': request});
-    return stream.items;
+  RemoteStream follow(Map<String, Object?> request) {
+    return _mux.open('session/follow', {'request': request});
   }
 
   /// Fork one cold-readable exact event prefix into a new Session. An omitted boundary selects the latest completed-turn prefix; an open cut receives synthetic fork closers.
@@ -81,21 +80,18 @@ class SessionApi {
   }
 
   /// Subscribe to Session events without reading a snapshot.
-  Stream<Object?> observeEvent(Map<String, Object?> request) {
-    final stream = _mux.open('session/observeEvent', {'request': request});
-    return stream.items;
+  RemoteStream observeEvent(Map<String, Object?> request) {
+    return _mux.open('session/observeEvent', {'request': request});
   }
 
   /// Subscribe to Session projection changes.
-  Stream<Object?> observeProjections(Map<String, Object?> request) {
-    final stream = _mux.open('session/observeProjections', {'request': request});
-    return stream.items;
+  RemoteStream observeProjections(Map<String, Object?> request) {
+    return _mux.open('session/observeProjections', {'request': request});
   }
 
   /// Subscribe to complete Session state replacements.
-  Stream<Object?> observeState(Map<String, Object?> request) {
-    final stream = _mux.open('session/observeState', {'request': request});
-    return stream.items;
+  RemoteStream observeState(Map<String, Object?> request) {
+    return _mux.open('session/observeState', {'request': request});
   }
 
   /// Verify one path through the composed filesystem and open it on the Host desktop.
