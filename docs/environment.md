@@ -49,7 +49,7 @@ PUB_HOSTED_URL=https://pub.flutter-io.cn
 
 三端产物均已生成，且 **Android 已在模拟器上实际安装、启动、连上真 Host**。
 
-### 鸿蒙 HAP 签名（仅剩这一环）
+### 鸿蒙 HAP 签名（已完成）
 
 构建成功但没有签名，`flutter build hap` 提示：
 
@@ -206,7 +206,7 @@ DevEco **26.0.0 Release**。当前 26.0.1 Beta1 属未验证组合，**但 HAP �
 - [x] **鸿蒙 HAP 构建成功**（待签名）
 - [x] **iOS 构建成功**
 - [x] Android APK 构建
-- [ ] 鸿蒙真机安装运行（待 DevEco 一次性自动签名）
+- [x] 鸿蒙真机安装运行（DevEco 自动签名已按新包名重签，`hdc install` 成功）
 - [ ] iOS 真机安装运行（待 Xcode 重新登录 Apple ID）
 - [x] Android 模拟器运行（已安装、启动、连上真 Host）
 - [x] 纯 Dart CLI 打通 Host（`tool/probe`，已对真 Host 实测）

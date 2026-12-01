@@ -93,4 +93,23 @@ M2 应把它放进 Keychain/Keystore/HUKS —— 那需要先有平台抽象层�
 | `user-questions` 真实请求 | 只做了 widget 测试与解码测试，**没有触发到真实提问** |
 | 审批 `cancel` 帧 | 只做了代码路径，**未观测到真实取消** |
 | 图片/文件附件上传 | 未实现 |
-| HarmonyOS / iOS 真机运行 | 构建通过，**安装待签名** |
+| iOS 真机运行 | 构建通过，**安装仍被 Apple ID 登录挡住** |
+| HarmonyOS 真机运行 | ✅ **已安装并跑通**（见下） |
+
+## 10. 鸿蒙真机验证结果（2026-12-01）
+
+DevEco 的自动签名已对新包名 `com.edwin.flutterharness` 重新签发，HAP 变为
+`entry-default-signed.hap`，可直接用 `hdc install` 装到真机（ALN-AL00 / API 26）。
+
+实测通过：
+
+- 启动、配对页渲染
+- 配对（用 `--dart-define=DSH_LAUNCH_URL` 注入）、会话列表
+- 打开会话：历史事件、工具卡、Markdown、折叠的思考过程
+- HTTP + WebSocket 均连通（应用运行在真机上，Host 在 Mac 上，走局域网）
+
+顺带印证了审批链路端到端可用：会话里能看到"Wrote hello … Verified: file exists,
+owned by edwin, 5 bytes"，即审批通过后命令真的执行了。
+
+> 注意：`--dart-define` 会把 token 编进 HAP。上面这次只是为了无键盘环境下的验证。
+> 正式包不要带这个参数。
