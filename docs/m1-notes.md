@@ -93,6 +93,7 @@ M2 应把它放进 Keychain/Keystore/HUKS —— 那需要先有平台抽象层�
 | `user-questions` 真实请求 | 只做了 widget 测试与解码测试，**没有触发到真实提问** |
 | 审批 `cancel` 帧 | 只做了代码路径，**未观测到真实取消** |
 | 图片附件上传 | ✅ 已实现；**协议层已对真 Host 验证**（见 §12），相册/相机选择在鸿蒙上降级 |
+| 配对持久化 | ✅ 已实现并在 Android / 鸿蒙真机验证（见 §14） |
 | iOS 真机运行 | ✅ 构建、签名、安装、启动均成功；视觉验证用模拟器（§11） |
 | HarmonyOS 真机运行 | ✅ **已安装并跑通**（见下） |
 
@@ -182,3 +183,64 @@ Host 接受 prompt 并完成轮次（`IMAGE TURN COMPLETED`）。Host 会按字�
 | 载荷 → Host | CLI 探针（`approval_probe.dart`，真 Host、真审批、真完成） |
 
 **结论**：像素级点击不是验证手段。真机截图只用来确认"长得对"。
+
+## 14. 配对持久化：存 token，不存 cookie
+
+### 为什么不能存 cookie
+
+Host 的 cookie 与它授权的 WebSocket 同生命周期：socket 一关，带该 cookie 的后续请求就被拒。
+进程退出必然关 socket，所以**存 cookie 毫无意义**。要存的是启动 token。
+
+### 存在哪
+
+token 是 owner 级凭据，能对 Host 做任何事，所以按平台能力分层：
+
+| 平台 | 实际落点 | 保护 |
+|---|---|---|
+| Android | `FlutterSecureStorage.xml`（密文） | AES-GCM 数据 + RSA-OAEP 包裹，密钥在 Keystore |
+| iOS | Keychain | 系统钥匙串，`first_unlock` 允许后台重连 |
+| HarmonyOS | `cache/dsh_pairing.json`，权限 `0600` | **仅应用沙箱**，没有硬件保护 |
+
+鸿蒙这一档是降级：`flutter_secure_storage` 只有 android/darwin/linux/web/windows 实现。
+门面 `TieredCredentialStore` 探测到 `MissingPluginException` 后切到文件，并在设置菜单里
+**如实显示当前用的是哪一档**——让用户误以为有 Keychain 级保护是更糟的选择。
+
+> 后续应把鸿蒙这一档换成 Asset Store Kit（`@ohos.security.asset`），需要一个小的 ArkTS
+> 通道。当前标记为已知不足，不做静默掩盖。
+
+### 生命周期
+
+| 场景 | 行为 |
+|---|---|
+| 首次配对成功 | 写入（**只在真的连通之后**，避免存下一个从没验证过的 token） |
+| 重启 App | 直接恢复，不停留在配对页 |
+| Host 重启（token 换新） | 恢复失败 → **清除凭据** → 配对页说明"上次保存的配对已失效" |
+| Host 不可达（网络问题） | 保留凭据，配对页显示具体网络错误，下次还能恢复 |
+| 用户点「忘记此 Host」 | 二次确认 → 清除两档 + 断开连接 |
+
+区分「token 失效」和「暂时连不上」是关键：前者要清，后者清了就是白白让用户重新粘贴。
+
+### 实测（真机）
+
+Android：
+```
+首次启动（dart-define 注入）→ 连接成功
+shared_prefs/FlutterSecureStorage.xml → 密文（base64，不可读）
+force-stop → 重启 → 直接进会话列表
+重启 Host（换 token）→ 重启 App → 配对页 + "上次保存的配对已失效"
+shared_prefs 中该 key 已被删除
+```
+
+鸿蒙：
+```
+hdc install → 启动 → 连接成功
+/data/app/el2/100/base/com.edwin.flutterharness/haps/entry/cache/dsh_pairing.json  -rw------- 91 bytes
+aa force-stop（pid 6781 → 无）→ aa start（pid 7409）→ 直接进会话列表
+```
+
+### 两个要知道的行为
+
+- **iOS Keychain 在卸载后仍然存在**。重装 App 会恢复旧配对，这通常是想要的；若用户想
+  彻底清掉，用「忘记此 Host」。
+- 文件档落在 **cache** 目录：系统在存储紧张时可能清理它。这不是 bug 而是可接受的降级——
+  凭据没了就重新配对，不会丢数据。

@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'pages/pairing_page.dart';
+import 'platform/credential_store.dart';
 import 'pages/sessions_page.dart';
 import 'state/app_state.dart';
 
@@ -22,14 +23,18 @@ class AppScope extends InheritedNotifier<AppState> {
 }
 
 class HarnessApp extends StatefulWidget {
-  const HarnessApp({super.key});
+  const HarnessApp({super.key, this.credentialStore});
+
+  /// Overrides where a pairing is remembered. Tests inject a fake so a launch
+  /// does not touch real platform storage.
+  final CredentialStore? credentialStore;
 
   @override
   State<HarnessApp> createState() => _HarnessAppState();
 }
 
 class _HarnessAppState extends State<HarnessApp> {
-  final AppState _state = AppState();
+  late final AppState _state = AppState(store: widget.credentialStore);
 
   @override
   void dispose() {
@@ -81,8 +86,8 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
   /// ```
   static const String _debugLaunchUrl = String.fromEnvironment('DSH_LAUNCH_URL');
 
-  bool _autoPairAttempted = false;
-  String? _autoPairError;
+  bool _bootAttempted = false;
+  String? _bootError;
 
   @override
   void initState() {
@@ -108,31 +113,56 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
-    if (_autoPairAttempted) return;
-    if (_debugLaunchUrl.isEmpty || !kDebugMode) return;
-    _autoPairAttempted = true;
+    if (_bootAttempted) return;
+    _bootAttempted = true;
     final app = AppScope.of(context);
     if (app.isConnected) return;
     // Deferred: pairing mutates notifiers that this build is currently reading.
-    WidgetsBinding.instance.addPostFrameCallback((_) async {
-      try {
-        await app.pair(_debugLaunchUrl);
-      } on Object catch (error) {
-        if (mounted) setState(() => _autoPairError = describeFailure(error));
-      }
-    });
+    WidgetsBinding.instance.addPostFrameCallback((_) => _boot(app));
+  }
+
+  /// Try the saved pairing first, then the development override.
+  ///
+  /// Order matters: a saved pairing is the user's real intent, while the define
+  /// is a convenience for driving a fresh build from a script.
+  Future<void> _boot(AppState app) async {
+    if (await app.restoreSavedPairing()) return;
+    // A stored pairing the Host rejected is authoritative: falling back to a
+    // stale build-time token would only produce a second, less useful error and
+    // hide the explanation the pairing screen is about to show.
+    if (app.restoreMessage != null) return;
+    if (!kDebugMode || _debugLaunchUrl.isEmpty) return;
+    try {
+      await app.pair(_debugLaunchUrl);
+    } on Object catch (error) {
+      if (mounted) setState(() => _bootError = describeFailure(error));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
     final app = AppScope.of(context);
     if (app.isConnected) return _ConnectedHome(app: app);
-    if (_autoPairError != null) {
+    if (app.restoring) {
+      return const Scaffold(
+        body: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              CircularProgressIndicator(),
+              SizedBox(height: 16),
+              Text('正在恢复上次的配对…'),
+            ],
+          ),
+        ),
+      );
+    }
+    if (_bootError != null) {
       return Scaffold(
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
-            child: Text(_autoPairError!, textAlign: TextAlign.center),
+            child: Text(_bootError!, textAlign: TextAlign.center),
           ),
         ),
       );

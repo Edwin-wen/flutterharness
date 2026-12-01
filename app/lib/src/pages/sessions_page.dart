@@ -26,6 +26,26 @@ class SessionsPage extends StatelessWidget {
                 icon: const Icon(Icons.refresh),
                 onPressed: app.loadingSessions ? null : app.refreshSessions,
               ),
+              PopupMenuButton<String>(
+                tooltip: '更多',
+                onSelected: (value) {
+                  if (value == 'forget') _confirmForget(context);
+                },
+                itemBuilder: (context) => [
+                  PopupMenuItem(
+                    enabled: false,
+                    child: Text(
+                      '凭据存储：${app.storageProtection}',
+                      style: Theme.of(context).textTheme.labelSmall,
+                    ),
+                  ),
+                  const PopupMenuDivider(),
+                  const PopupMenuItem(
+                    value: 'forget',
+                    child: Text('忘记此 Host'),
+                  ),
+                ],
+              ),
               const SizedBox(width: 4),
             ],
           ),
@@ -106,6 +126,37 @@ class SessionsPage extends StatelessWidget {
         ],
       ],
     );
+  }
+
+  /// Forget the saved token.
+  ///
+  /// Harness has no logout, so this is the only way a user can make the phone
+  /// forget an owner-privileged credential. Confirmed first because it forces a
+  /// re-paste of a token that is printed only once.
+  Future<void> _confirmForget(BuildContext context) async {
+    final app = this.app;
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('忘记此 Host？'),
+        content: const Text(
+          '将删除本机保存的启动 token，下次连接需要重新粘贴 Host 打印的地址。\n'
+          'Host 端不受影响。',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('取消'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            child: const Text('忘记'),
+          ),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await app.forgetHost();
   }
 
   Future<void> _newConversation(BuildContext context) async {

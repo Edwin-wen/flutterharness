@@ -55,9 +55,24 @@ class _PairingPageState extends State<PairingPage> {
     }
   }
 
+  /// Local wording for an app-level failure.
+  ///
+  /// `AppState` already stringifies its error; this indirection keeps the page
+  /// from depending on the failure type.
+  String _describe(String message) => message;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
+    final app = AppScope.of(context);
+    final restoreMessage = app.restoreMessage;
+    // A failed automatic restore leaves no local error (the user never pressed
+    // the button), so surface the app-level reason too: otherwise an unreachable
+    // Host looks like a blank form.
+    // With a restore explanation on screen the app-level error repeats it; only
+    // a manual attempt or an unexplained failure needs the red line.
+    final error = _error ??
+        (restoreMessage != null || app.error == null ? null : _describe(app.error!));
     return Scaffold(
       body: SafeArea(
         child: Center(
@@ -87,6 +102,39 @@ class _PairingPageState extends State<PairingPage> {
                       height: 1.5,
                     ),
                   ),
+                  if (restoreMessage != null) ...[
+                    const SizedBox(height: 16),
+                    Container(
+                      padding: const EdgeInsets.all(10),
+                      decoration: BoxDecoration(
+                        color: theme.colorScheme.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.info_outline,
+                              size: 16, color: theme.colorScheme.onSurfaceVariant),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              restoreMessage,
+                              style: theme.textTheme.bodySmall?.copyWith(
+                                color: theme.colorScheme.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                          IconButton(
+                            iconSize: 16,
+                            visualDensity: VisualDensity.compact,
+                            tooltip: '知道了',
+                            icon: const Icon(Icons.close),
+                            onPressed: app.clearRestoreMessage,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
                   const SizedBox(height: 24),
                   TextField(
                     controller: _controller,
@@ -103,7 +151,7 @@ class _PairingPageState extends State<PairingPage> {
                     ),
                     onSubmitted: (_) => _busy ? null : _pair(),
                   ),
-                  if (_error != null) ...[
+                  if (error != null) ...[
                     const SizedBox(height: 12),
                     Container(
                       padding: const EdgeInsets.all(10),
@@ -112,7 +160,7 @@ class _PairingPageState extends State<PairingPage> {
                         borderRadius: BorderRadius.circular(8),
                       ),
                       child: Text(
-                        _error!,
+                        error,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: theme.colorScheme.onErrorContainer,
                         ),

@@ -79,7 +79,7 @@ dart run tool/probe/bin/probe.dart --url "<dsh web: 的完整 URL>" --watch
 
 | 模块 | 内容 |
 |---|---|
-| 配对 | 手工输入 Host 地址 + token（**M1 不持久化**，见 m1-notes） |
+| 配对 | 手工输入一次；token 分层存储（Keychain/Keystore，鸿蒙降级为私有文件），支持"忘记此 Host" |
 | 连接 | 单条长连接，连接状态可视化，断线自动重连 |
 | 会话列表 | 拉取、刷新、新建 |
 | 对话 | 历史加载、发送文本、流式渲染 |
@@ -94,7 +94,7 @@ dart run tool/probe/bin/probe.dart --url "<dsh web: 的完整 URL>" --watch
 - 推送通知
 - 多 Host 切换
 - 文件（非图片）附件上传
-- 配对持久化（见 m1-notes 的理由）
+- iOS/鸿蒙的安全存储硬件级方案（鸿蒙待接 Asset Store Kit）
 
 ### 出口标准
 

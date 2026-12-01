@@ -4,6 +4,7 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:dsh_client/generated.dart';
 import 'package:flutter/foundation.dart';
 
+import '../platform/credential_store.dart';
 import 'interaction_responder.dart';
 
 /// Outcome of a pending human interaction, keyed by the Host's event id.
@@ -48,7 +49,12 @@ final class PendingQuestion {
 /// an owner-privileged secret, so it belongs in Keychain/Keystore/HUKS rather
 /// than plain preferences — deferred to M2 with the platform abstraction layer.
 class AppState extends ChangeNotifier {
-  AppState();
+  AppState({CredentialStore? store}) : _store = store ?? TieredCredentialStore();
+
+  final CredentialStore _store;
+  bool _restoring = false;
+  bool _forgetOnNextFailure = false;
+  String? _restoreMessage;
 
   DshClient? _client;
   StreamSubscription<Object?>? _eventsSub;
@@ -68,6 +74,16 @@ class AppState extends ChangeNotifier {
   final Map<String, PendingQuestion> _questions = <String, PendingQuestion>{};
 
   HostConnectionState get connection => _connection;
+
+  /// True while a stored pairing is being restored at startup.
+  bool get restoring => _restoring;
+
+  /// Why the stored pairing was dropped, shown once on the pairing screen.
+  String? get restoreMessage => _restoreMessage;
+
+  /// How the pairing is protected, for the settings surface.
+  String get storageProtection => _store.protectionLabel;
+
   List<SessionSummary> get sessions => _sessions;
   bool get loadingSessions => _loadingSessions;
   String? get error => _error;
@@ -133,12 +149,72 @@ class AppState extends ChangeNotifier {
       await client.connect();
       await _openEventChannel();
       await refreshSessions();
+      // Only store a pairing that actually worked: saving a token before it is
+      // proven would leave the next launch retrying a dead credential.
+      await _store.write(PairingRecord(launchUrl: launchLine));
+      // A working pairing supersedes whatever the last attempt complained about.
+      _restoreMessage = null;
     } catch (error) {
       _error = describeFailure(error);
       _connection = HostConnectionState.disconnected;
+      // The token is a per-process credential: once the Host restarts or
+      // revokes it, keeping it only produces a failing launch next time.
+      if (error is DshAuthError || error is DshTrustError) {
+        await _store.clear();
+        if (_forgetOnNextFailure) {
+          _restoreMessage = error is DshAuthError
+              ? '上次保存的配对已失效（Host 重启会换新 token），请重新粘贴地址。'
+              : '上次保存的 Host 地址已不被信任，请检查 --trusted-host 后重新粘贴。';
+        }
+      }
       notifyListeners();
       rethrow;
     }
+    notifyListeners();
+  }
+
+  /// Restore a pairing saved by a previous launch.
+  ///
+  /// Returns whether it connected. A stored token that the Host rejects is
+  /// dropped rather than retried, and the reason is kept for the pairing screen.
+  Future<bool> restoreSavedPairing() async {
+    if (_connection == HostConnectionState.connected) return true;
+    _restoring = true;
+    notifyListeners();
+    try {
+      final record = await _store.read();
+      if (record == null) return false;
+      _forgetOnNextFailure = true;
+      try {
+        await pair(record.launchUrl);
+        return true;
+      } on Object {
+        // `pair` already recorded whether this was an auth/trust failure and
+        // cleared the record if so.
+        return false;
+      } finally {
+        _forgetOnNextFailure = false;
+      }
+    } finally {
+      _restoring = false;
+      notifyListeners();
+    }
+  }
+
+  /// Forget the stored pairing and disconnect.
+  ///
+  /// Offered in the UI because Harness has no logout: this is the only way a
+  /// user can make the phone forget an owner-privileged token.
+  Future<void> forgetHost() async {
+    await _store.clear();
+    _restoreMessage = null;
+    await disconnect();
+  }
+
+  /// Dismiss the one-shot restore explanation.
+  void clearRestoreMessage() {
+    if (_restoreMessage == null) return;
+    _restoreMessage = null;
     notifyListeners();
   }
 
