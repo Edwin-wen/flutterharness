@@ -35,3 +35,6 @@ app/android/app/release/
 *.p7b
 *.cer
 *.key
+
+# DevEco automatic-signing output: contains the p12 passwords in plaintext.
+app/ohos/.sign/

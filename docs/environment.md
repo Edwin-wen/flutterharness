@@ -49,7 +49,7 @@ PUB_HOSTED_URL=https://pub.flutter-io.cn
 
 三端产物均已生成，且 **Android 已在模拟器上实际安装、启动、连上真 Host**。
 
-### 鸿蒙 HAP 签名
+### 鸿蒙 HAP 签名（仅剩这一环）
 
 构建成功但没有签名，`flutter build hap` 提示：
 
@@ -59,20 +59,32 @@ PUB_HOSTED_URL=https://pub.flutter-io.cn
 **原因**：签名需要 `.p12` 的 `storePassword` / `keyPassword`，DevEco 把它们加密存在
 自身配置里，命令行无法读取。
 
-**已确认可用的一套证书**（`~/.ohos/config/`）：
+**包名（三端统一）**：`com.edwin.flutterharness`
 
-| 项 | 值 |
+| 平台 | 声明位置 |
 |---|---|
-| bundleName | `com.edwin.glfwmobile` |
-| 设备 UDID | `663CE795C6DB31804CA86EB01A50C6472F62A6A341F0D2982B11885266FE550E` |
-| UDID 在 profile 白名单内 | ✅ 是 |
-| profile 有效期 | 2026-09 ~ 2027-09 |
+| HarmonyOS | `app/ohos/AppScope/app.json5` 的 `bundleName` |
+| Android | `app/android/app/build.gradle.kts` 的 `namespace` 与 `applicationId` |
+| iOS | `app/ios/Runner.xcodeproj/project.pbxproj` 的 `PRODUCT_BUNDLE_IDENTIFIER` |
 
-**处置**：`app/ohos/AppScope/app.json5` 的 `bundleName` 已改为 `com.edwin.glfwmobile`
-以匹配该 profile。剩下只需在 DevEco 里点一次自动签名，凭据就会写进
-`build-profile.json5`，之后命令行构建即可直接安装。
+均已实测写入产物：HAP 的 `module.json` 与 APK 的 `aapt badging` 都回报
+`com.edwin.flutterharness`，iOS `Runner.app/Info.plist` 的 `CFBundleIdentifier` 一致。
 
-> 这是**一次性人工操作**，不是持续成本。
+**签名现状**：本机 `~/.ohos/config/` 里现成的 profile 绑定的是
+`com.edwin.glfwmobile`，与项目包名不符，**不能复用**。DevEco 曾据此生成过
+`.sign/sign-config.json5`，但它会与新 `bundleName` 冲突：
+
+```
+00303074 Configuration Error
+The bundleName in app.json5/hvigorfile.ts does not match the bundleName
+in the generated SigningConfigs.
+```
+
+该过期配置已删除。**处置**：在 DevEco 里打开 `app/ohos`，File → Project Structure
+→ Signing Configs → 勾选 **Automatically generate signature**，DevEco 会按
+`com.edwin.flutterharness` 新建 profile（设备 UDID 已在账号下注册过）。
+
+> `.sign/` 含 `.p12` 明文密码，已加入 `.gitignore`，**绝不可提交**。
 
 ## 三、设备（均已连通，flutter 可见）
 

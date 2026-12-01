@@ -1,4 +1,4 @@
-package com.deepseek.harness_mobile
+package com.edwin.flutterharness
 
 import io.flutter.embedding.android.FlutterActivity
 

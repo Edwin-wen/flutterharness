@@ -65,6 +65,12 @@ Dart 重写 UI，直连 Host 的 `/api`。交互体验最好，能覆盖手机�
 4. **审批不可省略。** `approval/request` 与 `user-questions/request` 是 waterfall 事件，
    客户端不应答则该轮次直接挂起。审批 UI 是 MVP 必需项，不是增强功能。
 
+## 应用标识
+
+三端统一使用 `com.edwin.flutterharness`（Android `applicationId`、iOS
+`PRODUCT_BUNDLE_IDENTIFIER`、HarmonyOS `bundleName`）。三处必须始终一致：任何一处
+不同都会让"同一个 App"在三个商店/设备上变成三个互不相干的应用，签名与升级链也随之断裂。
+
 ## 相关决策
 
 - [ADR-0002](0002-flutter-version-strategy.md)：Flutter 版本策略
