@@ -39,6 +39,16 @@ FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn
 PUB_HOSTED_URL=https://pub.flutter-io.cn
 ```
 
+**副作用**：`PUB_HOSTED_URL` 会把 `app/pubspec.lock` 里每个包的 `url:` 从 `https://pub.dev`
+改写成 `https://pub.flutter-io.cn`，于是每次 `flutter pub get` 之后 lockfile 都显示为已修改。
+
+**不要提交这个改动**：锁定的版本号是一样的，变的只是下载源 URL；提交了会把这个镜像钉进
+公开仓库，别人换个网络环境就得改回来。需要时直接丢弃：
+
+```sh
+git checkout -- app/pubspec.lock
+```
+
 ## 二、三端构建验证结果
 
 | 平台 | 命令 | 结果 |
