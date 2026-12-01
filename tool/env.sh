@@ -30,6 +30,37 @@ export PATH="$DEVECO_HOME/tools/ohpm/bin:$DEVECO_HOME/tools/hvigor/bin:$PATH"
 export PATH="$DEVECO_HOME/sdk/default/openharmony/toolchains:$PATH"
 export PATH="$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH"
 
+# Pin the HarmonyOS toolchain to DevEco's SDK.
+#
+# flutter_ohos resolves the SDK from environment variables, in this order:
+#
+#   OHOS_HOME, OHOS_SDK_HOME    -> an OpenHarmony SDK
+#   DEVECO_SDK_HOME, HOS_SDK_HOME -> a HarmonyOS SDK
+#
+# The first match wins, and validity is decided by directory layout: it looks for
+# `<root>/<numeric version>/{base,openharmony}/toolchains/hdc`. A standalone SDK
+# unpacked by hand is usually `<root>/<something-with-dots>/{ets,js,native,...}`
+# and matches nothing, so the whole build dies with
+#
+#   [!] No Hmos SDK found. Try setting the HOS_SDK_HOME environment variable.
+#
+# Because those variables are checked before DEVECO_SDK_HOME, a stale one silently
+# wins and breaks a toolchain that would otherwise work. Ignore them; set
+# FLUTTER_HARNESS_KEEP_SDK_ENV=1 to keep your own.
+_ignore_foreign_sdk_env() {
+  if [ -n "${FLUTTER_HARNESS_KEEP_SDK_ENV:-}" ]; then
+    return 0
+  fi
+  local var
+  for var in OHOS_HOME OHOS_SDK_HOME HOS_SDK_HOME; do
+    if [ -n "${!var:-}" ]; then
+      echo "note: ignoring $var=${!var} (pinned to $DEVECO_SDK_HOME)" >&2
+      unset "$var"
+    fi
+  done
+}
+_ignore_foreign_sdk_env
+
 # Pick the official SDK for Android/iOS builds.
 use_official() {
   _use_sdk "$FLUTTER_OFFICIAL"
@@ -37,9 +68,27 @@ use_official() {
 }
 
 # Pick the HarmonyOS fork for HAP builds.
+#
+# The toolchain needs four things that are easy to half-configure; say which one
+# is missing instead of letting `flutter build hap` report "No Hmos SDK found"
+# when the real problem is a missing hvigorw on PATH.
 use_ohos() {
-  _use_sdk "$FLUTTER_OHOS"
-  echo "flutter -> ohos 3.44.9+ohos-1.0.0"
+  _use_sdk "$FLUTTER_OHOS" || return 1
+  _ignore_foreign_sdk_env
+
+  local missing=()
+  [ -d "$DEVECO_SDK_HOME" ] || missing+=("DEVECO_SDK_HOME=$DEVECO_SDK_HOME")
+  command -v hdc >/dev/null || missing+=("hdc")
+  command -v ohpm >/dev/null || missing+=("ohpm")
+  command -v hvigorw >/dev/null || missing+=("hvigorw")
+
+  if [ ${#missing[@]} -gt 0 ]; then
+    echo "ohos toolchain incomplete: ${missing[*]}" >&2
+    echo "  expected DevEco Studio at: $DEVECO_HOME" >&2
+    echo "  if it lives elsewhere: export DEVECO_HOME=/path/to/DevEco-Studio.app/Contents" >&2
+    return 1
+  fi
+  echo "flutter -> ohos 3.44.9+ohos-1.0.0 (sdk: $DEVECO_SDK_HOME)"
 }
 
 _use_sdk() {

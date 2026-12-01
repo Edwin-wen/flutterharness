@@ -47,7 +47,7 @@ source tool/env.sh
 use_official
 cd app && flutter run
 
-# HarmonyOS
+# HarmonyOS (do not set HOS_SDK_HOME by hand; see docs/environment.md)
 use_ohos
 cd app && flutter run -d <ohos-device-id>
 

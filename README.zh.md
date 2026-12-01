@@ -47,7 +47,7 @@ source tool/env.sh
 use_official
 cd app && flutter run
 
-# 鸿蒙
+# 鸿蒙（不要手工设 HOS_SDK_HOME，见 docs/environment.md）
 use_ohos
 cd app && flutter run -d <ohos-device-id>
 

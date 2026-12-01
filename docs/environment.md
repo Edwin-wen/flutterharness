@@ -173,6 +173,68 @@ DevEco **26.0.0 Release**。当前 26.0.1 Beta1 属未验证组合，**但 HAP �
 
 3. 必须加 `--trusted-host`，否则手机以 403 失败。
 
+## 七点四、`[!] No Hmos SDK found`：变量优先级与 SDK 种类
+
+**症状**：
+
+```
+[!] No Hmos SDK found. Try setting the HOS_SDK_HOME environment variable.
+```
+
+甚至 `echo $HOS_SDK_HOME` 明明有值，指着 `/Users/edwin/ENV/OpenHarmonySdk/26.0.0`。
+
+**原因有三层，缺一不可**：
+
+1. **变量用错**。`flutter_ohos` 按这个顺序找 SDK：
+
+   | 顺序 | 变量 | 期望的 SDK |
+   |---|---|---|
+   | 1 | `OHOS_HOME` | OpenHarmony |
+   | 2 | `OHOS_SDK_HOME` | OpenHarmony |
+   | 3 | `DEVECO_SDK_HOME` | HarmonyOS（DevEco 自带） |
+   | 4 | `HOS_SDK_HOME` | HarmonyOS（手工安装） |
+
+   先命中先生效。手工设的 `HOS_SDK_HOME` 排在最后，但又**早于**兜底逻辑，
+   所以它一旦无效，整套解析直接失败，不会回退到 DevEco 的 SDK。
+
+2. **目录布局不认**。合法性靠找 `<root>/<数字版本>/{base,openharmony}/toolchains/hdc`。
+   手工解压的 SDK 通常是 `<root>/26.0.0/{ets,js,native,previewer,toolchains}`：
+   版本名 `26.0.0` 因为带点不算数字，`toolchains/hdc` 又直接在它下面，**两种布局都对不上**。
+
+3. **SDK 种类不对**（本项目最致命的一条）。`app/ohos/build-profile.json5` 里是：
+
+   ```json5
+   "compatibleSdkVersion": "5.0.5(17)",
+   "targetSdkVersion": "26.0.0",
+   "runtimeOS": "HarmonyOS",     // 不是 OpenHarmony
+   ```
+
+   `runtimeOS: HarmonyOS` 需要带 `hms` 的 HarmonyOS SDK。纯 OpenHarmony SDK 即使布局
+   改对了也满足不了它。
+
+**正确用法**：别手工设 `HOS_SDK_HOME` / `OHOS_SDK_HOME`，走脚本即可——它会把工具链钉到
+DevEco 自带的那套 SDK，并补齐 `ohpm` / `hvigorw` / `hdc` 的 PATH：
+
+```sh
+source tool/env.sh
+use_ohos
+cd app && flutter build hap --debug
+```
+
+`env.sh` 现在会**忽略**外部设置的 `OHOS_HOME` / `OHOS_SDK_HOME` / `HOS_SDK_HOME` 并打印一行
+note（它们会抢先命中，从而把本来能用的工具链搞坏）。确实要用自己的 SDK 时：
+
+```sh
+export FLUTTER_HARNESS_KEEP_SDK_ENV=1
+```
+
+`use_ohos` 还会先检查四样东西（`DEVECO_SDK_HOME` 目录、`hdc`、`ohpm`、`hvigorw`），
+缺哪个就点名报哪个，而不是让你去猜那句 "No Hmos SDK found"。
+
+> 另一个容易混淆的报错：只设 `DEVECO_SDK_HOME` 但没把 DevEco 的工具目录加进 PATH 时，
+> SDK 能被找到，接着会崩在 `Failed to find "hvigorw" in the search path`。这也是走
+> `env.sh` 就不用管的事。
+
 ## 七点五、两套 SDK 的踩坑：DevEco 报 `Cannot read properties of undefined (reading 'filter')`
 
 **症状**：`flutter build hap` 正常，但在 DevEco Studio 里构建（或执行它那条
