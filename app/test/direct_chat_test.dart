@@ -7,6 +7,7 @@ import 'package:harness_mobile/src/pages/direct_chat_page.dart';
 
 import 'support/fake_secret_store.dart';
 import 'package:harness_mobile/src/platform/repositories.dart';
+import 'package:harness_mobile/src/state/direct_conversations.dart';
 
 /// A transport that emits a scripted stream.
 ///
@@ -38,14 +39,26 @@ DirectConfig config() => const DirectConfig(
       model: 'deepseek-flash',
     );
 
-Future<void> pumpChat(WidgetTester tester, FakeSource source, {String? text}) async {
-  await tester.pumpWidget(MaterialApp(
-    home: DirectChatPage(
+DirectConversation newConversation() {
+  final now = DateTime.now();
+  return DirectConversation(
+    id: 'test-1',
+    createdAt: now,
+    updatedAt: now,
+    model: 'deepseek-flash',
+  );
+}
+
+DirectChatPage chatPage(ChatSource source, {DirectConversation? conversation}) =>
+    DirectChatPage(
       config: config(),
+      conversation: conversation ?? newConversation(),
       configs: DirectConfigRepository(store: FakeSecretStore()),
       chatForTest: source,
-    ),
-  ));
+    );
+
+Future<void> pumpChat(WidgetTester tester, FakeSource source, {String? text}) async {
+  await tester.pumpWidget(MaterialApp(home: chatPage(source)));
   await tester.pumpAndSettle();
 
   if (text != null) {
@@ -64,7 +77,7 @@ void main() {
     ]);
     await pumpChat(tester, source, text: 'explain');
 
-    expect(find.text('explain'), findsOneWidget);
+    expect(find.text('explain'), findsAtLeastNWidgets(1));
     expect(find.textContaining('流式输出'), findsOneWidget);
   });
 
@@ -114,13 +127,7 @@ void main() {
 
   testWidgets('an auth failure is reported in the banner', (tester) async {
     final source = _FailingSource(const DirectAuthError('API key 被拒绝'));
-    await tester.pumpWidget(MaterialApp(
-      home: DirectChatPage(
-        config: config(),
-        configs: DirectConfigRepository(store: FakeSecretStore()),
-        chatForTest: source,
-      ),
-    ));
+    await tester.pumpWidget(MaterialApp(home: chatPage(source)));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'q');
     await tester.tap(find.byIcon(Icons.arrow_upward));
@@ -139,13 +146,7 @@ void main() {
 
   testWidgets('a partial answer survives a mid-stream failure', (tester) async {
     final source = _FailingMidStream(const <ChatEvent>[TextDelta('partial')]);
-    await tester.pumpWidget(MaterialApp(
-      home: DirectChatPage(
-        config: config(),
-        configs: DirectConfigRepository(store: FakeSecretStore()),
-        chatForTest: source,
-      ),
-    ));
+    await tester.pumpWidget(MaterialApp(home: chatPage(source)));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'q');
     await tester.tap(find.byIcon(Icons.arrow_upward));

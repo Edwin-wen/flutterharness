@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 
 import '../platform/repositories.dart';
 import '../state/direct_chat_state.dart';
-import 'direct_chat_page.dart';
 
 /// Configure a model endpoint directly, with no Harness Host.
 ///
@@ -115,17 +114,10 @@ class _DirectSetupPageState extends State<DirectSetupPage> {
     // Saving here is what makes the mode stick across launches.
     await (widget.configs ?? DirectConfigRepository()).save(config);
     if (!mounted) return;
-    final onReady = widget.onReady;
-    if (onReady != null) {
-      onReady(config);
-      Navigator.of(context).popUntil((route) => route.isFirst);
-      return;
-    }
-    await Navigator.of(context).pushReplacement(
-      MaterialPageRoute<void>(
-        builder: (_) => DirectChatPage(config: config, configs: widget.configs),
-      ),
-    );
+    // The caller owns what happens next: the root shows the conversation list,
+    // and a page that pushed its own chat would leave that list out of sync.
+    widget.onReady?.call(config);
+    Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
   @override

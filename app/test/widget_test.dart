@@ -4,25 +4,41 @@ import 'package:harness_mobile/src/app.dart';
 import 'package:harness_mobile/src/platform/repositories.dart';
 import 'package:direct_llm/direct_llm.dart';
 
+import 'dart:io';
+
+import 'package:harness_mobile/src/platform/local_file_store.dart';
+import 'package:harness_mobile/src/state/direct_conversations.dart';
+
 import 'support/fake_secret_store.dart';
 
 final class Harness {
   Harness({String? launchUrl, DirectConfig? direct}) {
     pairings = PairingRepository(store: FakeSecretStore());
     directConfigs = DirectConfigRepository(store: FakeSecretStore());
+    conversations = DirectConversationsRepository(
+      store: LocalFileStore(
+        directory: Directory.systemTemp.createTempSync('dsh_conv_test_'),
+      ),
+    );
     if (launchUrl != null) pairings.save(launchUrl);
     if (direct != null) directConfigs.save(direct);
   }
 
   late final PairingRepository pairings;
   late final DirectConfigRepository directConfigs;
+  late final DirectConversationsRepository conversations;
 }
 
 Future<void> pumpApp(WidgetTester tester, Harness harness) async {
   await tester.pumpWidget(HarnessApp(
     pairings: harness.pairings,
     directConfigs: harness.directConfigs,
+    conversations: harness.conversations,
   ));
+  // The list reads real files; let that settle before asserting.
+  await tester.runAsync(() async {
+    await Future<void>.delayed(const Duration(milliseconds: 100));
+  });
   await tester.pumpAndSettle();
 }
 
@@ -89,8 +105,9 @@ void main() {
       ),
     );
 
-    // A user who only ever configured an endpoint should never see Host screens.
-    expect(find.text('直连 · 无工具'), findsOneWidget);
+    // A user who only ever configured an endpoint should never see Host screens;
+    // they land on their local conversation list.
+    expect(find.text('直连对话'), findsOneWidget);
     expect(find.text('deepseek-flash'), findsWidgets);
     expect(find.text('连接 Harness Host'), findsNothing);
   });
@@ -101,6 +118,7 @@ void main() {
     await tester.pumpWidget(HarnessApp(
       pairings: harness.pairings,
       directConfigs: harness.directConfigs,
+      conversations: harness.conversations,
     ));
     // Restoring performs real IO/network work, which the fake clock does not
     // advance; runAsync lets it actually finish before asserting.

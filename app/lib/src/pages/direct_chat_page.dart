@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../platform/image_source.dart';
 import '../platform/repositories.dart';
 import '../state/direct_chat_state.dart';
+import '../state/direct_conversations.dart';
 import '../widgets/markdown_body.dart';
 import 'direct_setup_page.dart';
 
@@ -14,13 +15,24 @@ class DirectChatPage extends StatefulWidget {
   const DirectChatPage({
     super.key,
     required this.config,
+    required this.conversation,
+    this.conversations,
     this.configs,
     this.onForgotten,
+    this.onDeleted,
     this.chatForTest,
   });
 
   final DirectConfig config;
+
+  /// The conversation this page edits; it is saved as the turn settles.
+  final DirectConversation conversation;
+
+  final DirectConversationsRepository? conversations;
   final DirectConfigRepository? configs;
+
+  /// Called after this conversation is deleted, so the caller can pop.
+  final VoidCallback? onDeleted;
 
   /// Called after the endpoint is forgotten, so the root can fall back to the
   /// mode picker instead of rendering a chat that no longer has a target.
@@ -35,6 +47,7 @@ class DirectChatPage extends StatefulWidget {
 
 class _DirectChatPageState extends State<DirectChatPage> {
   late final DirectChatState _chat;
+  late final DirectConversationsRepository _conversations;
   final _composer = TextEditingController();
   final _scroll = ScrollController();
   final _imageSource = ImageSourceFacade();
@@ -44,13 +57,15 @@ class _DirectChatPageState extends State<DirectChatPage> {
   @override
   void initState() {
     super.initState();
+    _conversations = widget.conversations ?? DirectConversationsRepository();
     _chat = DirectChatState(
+      conversation: widget.conversation,
+      conversations: _conversations,
       config: widget.config,
       configs: widget.configs,
       client: widget.chatForTest,
     );
     _chat.addListener(_onChanged);
-    _chat.load();
     _scroll.addListener(() {
       if (!_scroll.hasClients) return;
       _pinned = _scroll.position.maxScrollExtent - _scroll.position.pixels < 120;
@@ -124,7 +139,26 @@ class _DirectChatPageState extends State<DirectChatPage> {
         ],
       ),
     );
-    if (confirmed == true) await _chat.clear();
+    if (confirmed == true) await _chat.clearMessages();
+  }
+
+  Future<void> _deleteConversation() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('删除这个对话？'),
+        content: const Text('会从本机永久删除消息记录。'),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(context).pop(false), child: const Text('取消')),
+          FilledButton(onPressed: () => Navigator.of(context).pop(true), child: const Text('删除')),
+        ],
+      ),
+    );
+    if (confirmed != true) return;
+    await _chat.stop();
+    await _conversations.delete(widget.conversation.id);
+    if (!mounted) return;
+    widget.onDeleted?.call();
   }
 
   @override
@@ -135,7 +169,7 @@ class _DirectChatPageState extends State<DirectChatPage> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(widget.config.model, style: theme.textTheme.titleMedium),
+            Text(_chat.title, style: theme.textTheme.titleMedium),
             Text(
               '直连 · 无工具',
               style: theme.textTheme.labelSmall?.copyWith(
@@ -159,6 +193,10 @@ class _DirectChatPageState extends State<DirectChatPage> {
           PopupMenuButton<String>(
             tooltip: '更多',
             onSelected: (value) async {
+              if (value == 'delete') {
+                await _deleteConversation();
+                return;
+              }
               if (value == 'edit') {
                 await Navigator.of(context).push(MaterialPageRoute<void>(
                   builder: (_) => DirectSetupPage(
@@ -175,6 +213,7 @@ class _DirectChatPageState extends State<DirectChatPage> {
             },
             itemBuilder: (context) => const [
               PopupMenuItem(value: 'edit', child: Text('修改端点配置')),
+              PopupMenuItem(value: 'delete', child: Text('删除这个对话')),
               PopupMenuItem(value: 'forget', child: Text('忘记此端点')),
             ],
           ),

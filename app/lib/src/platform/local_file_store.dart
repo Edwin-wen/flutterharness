@@ -10,7 +10,7 @@ final class LocalFileStore {
 
   final Directory _directory;
 
-  File _file(String key) => File('${_directory.path}/dsh_$key.json');
+  File _file(String key) => File('${_directory.path}/$key.json');
 
   Future<String?> read(String key) async {
     final file = _file(key);
@@ -28,6 +28,23 @@ final class LocalFileStore {
     } on ProcessException {
       // Unavailable on some targets; the sandbox is the real control.
     }
+  }
+
+  /// Keys present on disk, filtered by prefix.
+  ///
+  /// Key names are the file names, so a prefix scan is what lets the app list
+  /// stored documents without a separate index for every kind.
+  Future<List<String>> keys(String prefix) async {
+    if (!await _directory.exists()) return const <String>[];
+    final names = <String>[];
+    await for (final entity in _directory.list()) {
+      if (entity is! File) continue;
+      final name = entity.uri.pathSegments.last;
+      if (!name.startsWith(prefix) || !name.endsWith('.json')) continue;
+      names.add(name.substring(0, name.length - '.json'.length));
+    }
+    names.sort();
+    return names;
   }
 
   Future<void> delete(String key) async {

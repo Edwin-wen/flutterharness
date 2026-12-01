@@ -3,12 +3,13 @@ import 'package:flutter/material.dart';
 
 import 'package:direct_llm/direct_llm.dart';
 
-import 'pages/direct_chat_page.dart';
+import 'pages/direct_conversations_page.dart';
 import 'pages/direct_setup_page.dart';
 import 'pages/mode_picker_page.dart';
 import 'pages/pairing_page.dart';
 import 'pages/sessions_page.dart';
 import 'platform/repositories.dart';
+import 'state/direct_conversations.dart';
 import 'state/app_state.dart';
 
 /// Provides [AppState] to the widget tree.
@@ -28,7 +29,12 @@ class AppScope extends InheritedNotifier<AppState> {
 }
 
 class HarnessApp extends StatefulWidget {
-  const HarnessApp({super.key, this.pairings, this.directConfigs});
+  const HarnessApp({
+    super.key,
+    this.pairings,
+    this.directConfigs,
+    this.conversations,
+  });
 
   /// Overrides where a pairing is remembered. Tests inject a fake so a launch
   /// does not touch real platform storage.
@@ -36,6 +42,9 @@ class HarnessApp extends StatefulWidget {
 
   /// Overrides where the direct-endpoint configuration is remembered.
   final DirectConfigRepository? directConfigs;
+
+  /// Overrides where direct-mode conversations are stored.
+  final DirectConversationsRepository? conversations;
 
   @override
   State<HarnessApp> createState() => _HarnessAppState();
@@ -64,7 +73,10 @@ class _HarnessAppState extends State<HarnessApp> {
           ),
           useMaterial3: true,
         ),
-        home: _Root(directConfigs: widget.directConfigs),
+        home: _Root(
+          directConfigs: widget.directConfigs,
+          conversations: widget.conversations,
+        ),
       ),
     );
   }
@@ -75,10 +87,11 @@ class _HarnessAppState extends State<HarnessApp> {
 /// Kept as a single widget rather than named routes so the "connected" state
 /// cannot be navigated around: the list is only reachable while paired.
 class _Root extends StatefulWidget {
-  const _Root({required this.directConfigs});
+  const _Root({required this.directConfigs, required this.conversations});
 
   /// Forwarded to the direct-mode screens; null uses the real storage.
   final DirectConfigRepository? directConfigs;
+  final DirectConversationsRepository? conversations;
 
   @override
   State<_Root> createState() => _RootState();
@@ -183,9 +196,10 @@ class _RootState extends State<_Root> with WidgetsBindingObserver {
     }
     final direct = _direct;
     if (direct != null) {
-      return DirectChatPage(
+      return DirectConversationsPage(
         config: direct,
         configs: widget.directConfigs,
+        conversations: widget.conversations,
         // The root owns the mode, so forgetting the endpoint returns here.
         onForgotten: () => setState(() => _direct = null),
       );
