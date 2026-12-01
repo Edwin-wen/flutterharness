@@ -17,7 +17,7 @@ HTTP/WebSocket 协议，UI 用原生 Flutter 重写。鸿蒙走 CPF-Flutter 适�
 | [protocol/transport.md](protocol/transport.md) | 认证、信任边界、一元 RPC、WebSocket mux |
 | [protocol/session-events.md](protocol/session-events.md) | 会话生命周期、`session/follow` 增量、审批与提问回传 |
 | [protocol/codegen.md](protocol/codegen.md) | 从 Typert 描述符生成 Dart 强类型 API |
-| [environment.md](environment.md) | 本机工具链现状与必须先补的缺口 |
+| [environment.md](environment.md) | 本机工具链现状、两套 SDK 的踩坑与处置 |
 | [roadmap.md](roadmap.md) | M0–M3 里程碑与出口标准 |
 | [direct-mode.md](direct-mode.md) | 直连模型 API 模式：能力边界与取舍 |
 | [m1-notes.md](m1-notes.md) | M1 期间从真实 Host 得到的、与设计推断不同的结论 |

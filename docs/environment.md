@@ -173,6 +173,43 @@ DevEco **26.0.0 Release**。当前 26.0.1 Beta1 属未验证组合，**但 HAP �
 
 3. 必须加 `--trusted-host`，否则手机以 403 失败。
 
+## 七点五、两套 SDK 的踩坑：DevEco 报 `Cannot read properties of undefined (reading 'filter')`
+
+**症状**：`flutter build hap` 正常，但在 DevEco Studio 里构建（或执行它那条
+`hvigorw.js --mode module ... assembleHap`）失败：
+
+```
+> hvigor ERROR: 00305010 Syntax Error
+Error Message: TypeError Cannot read properties of undefined (reading 'filter')
+```
+
+**根因**（已定位到具体代码）：
+
+`flutter pub get` 会生成 `app/.flutter-plugins-dependencies`。用**官方 SDK** 跑时，它不知道
+ohos 平台，写出的文件里**没有 `plugins.ohos`** 键。而 OHOS 侧的插件
+（`flutter_tools/hvigor/src/plugin/flutter-hvigor-plugin.ts` 的 `findFlutterPlugins`）
+是这样读的：
+
+```ts
+const ohosPlugins = JSON.parse(fileContent).plugins.ohos
+const filteredPlugins = ohosPlugins.filter(plugin => plugin.native_build !== false)
+```
+
+对 `undefined` 直接 `.filter` → 崩。
+
+**所以它只在"先构建 iOS/Android，再打开 DevEco"时出现** —— 也就是两套流水线的日常用法。
+
+**处置（两层）**：
+
+1. `app/ohos/hvigorconfig.ts` 在调用 `injectNativeModules` 之前**自愈**：发现缺 `ohos` 键就补
+   一个空数组并打印警告。这条路保证 DevEco 永远能构建，且已实测"iOS 构建后立刻 DevEco 构建"
+   能通过。
+2. `tool/prepare_ohos.sh` 做**正确**的修复：用 OHOS SDK 跑一遍 `flutter pub get`，让插件列表
+   真实生成。切换流水线后建议跑一次。
+
+> 自愈补的是空列表。如果将来引入**带 ohos 实现的插件**，务必用 `prepare_ohos.sh` 或
+> `flutter build hap`（它会先跑 OHOS 的 pub get），否则插件不会被接进 hvigor。
+
 ## 八、Host 侧已完成的配置（2026-12-01）
 
 为了让手机能连上，Host 侧做了两处调整，均已生效：

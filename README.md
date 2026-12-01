@@ -34,6 +34,9 @@ cd app && flutter run
 # HarmonyOS
 use_ohos
 cd app && flutter run -d <ohos-device-id>
+
+# Building in DevEco Studio after an iOS/Android build? Regenerate first:
+./tool/prepare_ohos.sh
 ```
 
 Two SDKs are required and pinned to the same upstream version (`3.44.9`); the
