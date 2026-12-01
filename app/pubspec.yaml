@@ -1,0 +1,25 @@
+name: harness_mobile
+description: "DeepSeek Harness on Android, iOS and HarmonyOS."
+publish_to: 'none'
+version: 0.1.0+1
+
+# Locked to the Dart shipped with Flutter 3.44.9.
+# Both toolchains report 3.12.2 — see docs/adr/0002-flutter-version-strategy.md.
+environment:
+  sdk: ^3.12.2
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  # Pure-Dart protocol layer. No native plugin, so all three platforms agree.
+  dsh_client:
+    path: ../packages/dsh_client
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+
+flutter:
+  uses-material-design: true

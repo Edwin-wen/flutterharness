@@ -1,0 +1,156 @@
+# 本机工具链现状
+
+核查时间：2026-12-01（第三次核查 · **两个 Flutter SDK 已安装、三端构建已验证**）。
+
+## 一、Flutter SDK（已安装并验证）
+
+| SDK | 路径 | 版本 | Dart |
+|---|---|---|---|
+| 官方版 | `~/ENV/flutter-sdk/flutter_official` | **3.44.9** | **3.12.2** |
+| 鸿蒙适配版 | `~/ENV/flutter-sdk/flutter_ohos` | **3.44.9+ohos-1.0.0** | **3.12.2** |
+
+**关键验证结果**：两者 Dart 版本**完全一致（3.12.2）**，`pubspec.yaml` 可用单一约束
+`^3.12.2`，三端共用同一份 `lib/`。ADR-0002 的"版本对齐即可消除语言集差异"假设成立。
+
+> 注意：Dart 是 **3.12.2**，不是文档早前写的 3.9/3.10。已修正 pubspec 约束。
+
+### 环境脚本
+
+`tool/env.sh` 统一管理两套 SDK 切换：
+
+```sh
+source tool/env.sh
+use_official    # Android / iOS
+use_ohos        # HarmonyOS
+flutter_env     # 打印当前生效的工具路径与版本
+```
+
+它同时把 `ohpm`、`hvigorw`、`hdc`、`adb` 放进 PATH —— 缺这三个，鸿蒙工具链会报
+"missing"，即使 DevEco 装了也没用。
+
+### 镜像（必须）
+
+官方 `storage.googleapis.com` 实测约 **10 MB/分钟**，Dart SDK（205 MB）下载 20 分钟后
+只有 10 MB。换 `storage.flutter-io.cn` 后 **1 MB/s 以上**，同一下载 2.5 分钟完成。
+
+`tool/env.sh` 已内置：
+```sh
+FLUTTER_STORAGE_BASE_URL=https://storage.flutter-io.cn
+PUB_HOSTED_URL=https://pub.flutter-io.cn
+```
+
+## 二、三端构建验证结果
+
+| 平台 | 命令 | 结果 |
+|---|---|---|
+| HarmonyOS | `flutter build hap --debug` | ✅ **构建成功**，产出 `entry-default-unsigned.hap`（94 MB） |
+| iOS | `flutter build ios --debug --no-codesign` | ✅ `Built build/ios/iphoneos/Runner.app` |
+| Android | `flutter build apk --debug` | ⏳ 首次 Gradle 下载中 |
+
+### 唯一未通的环节：鸿蒙 HAP 签名
+
+构建成功但没有签名，`flutter build hap` 提示：
+
+> 请通过 DevEco Studio 打开 ohos 工程后配置调试签名
+> (File → Project Structure → Signing Configs 勾选 Automatically generate signature)
+
+**原因**：签名需要 `.p12` 的 `storePassword` / `keyPassword`，DevEco 把它们加密存在
+自身配置里，命令行无法读取。
+
+**已确认可用的一套证书**（`~/.ohos/config/`）：
+
+| 项 | 值 |
+|---|---|
+| bundleName | `com.edwin.glfwmobile` |
+| 设备 UDID | `663CE795C6DB31804CA86EB01A50C6472F62A6A341F0D2982B11885266FE550E` |
+| UDID 在 profile 白名单内 | ✅ 是 |
+| profile 有效期 | 2026-09 ~ 2027-09 |
+
+**处置**：`app/ohos/AppScope/app.json5` 的 `bundleName` 已改为 `com.edwin.glfwmobile`
+以匹配该 profile。剩下只需在 DevEco 里点一次自动签名，凭据就会写进
+`build-profile.json5`，之后命令行构建即可直接安装。
+
+> 这是**一次性人工操作**，不是持续成本。
+
+## 三、设备（均已连通，flutter 可见）
+
+| 设备 | 标识 | 系统 | `flutter devices` |
+|---|---|---|---|
+| HarmonyOS 真机 | `FMR0223C13000138`（ALN-AL00, Mate 60） | OpenHarmony 7.0.0.111 / API 26 | ✅ `ohos-arm64` |
+| iOS 真机 | `framework-iPhone`（iPhone 15） | **iOS 18.3.1** | ✅ `ios` |
+| Android | — | — | ⚠️ 无真机；有 AVD `Pixel_9` |
+
+## 四、已就绪组件
+
+| 组件 | 版本 |
+|---|---|
+| DevEco Studio | 26.0.1（SDK **API 26** / 26.0.1.120，**Beta1**） |
+| hdc | 3.2.0f |
+| ohpm | 26.0.1.220 |
+| hvigor / DevEco node | v24.14.1 |
+| Xcode | 26.6 (17F113) |
+| CocoaPods | 1.16.2 |
+| Android SDK | platforms 30–37、build-tools 30–36、NDK 21/27 |
+| cmdline-tools | ✅ 本次补装（13114758），licenses 已接受 |
+| JDK | 17.0.14 |
+| 鸿蒙签名证书 | `~/.ohos/config/` 7 套，其中 1 套匹配本机 |
+
+## 五、剩余问题（按优先级）
+
+### 1. 鸿蒙 HAP 签名 —— 需人工点一次
+见上文。不影响代码开发，只影响"装到鸿蒙真机"。
+
+### 2. Android 无真机
+AVD `Pixel_9`（android-36）可用，模拟器足够满足 M0。
+
+### 3. DevEco SDK 是 Beta1
+`releaseType: Beta1`。API 26 达标、设备侧也是 API 26，但 CPF-Flutter 官方矩阵写的是
+DevEco **26.0.0 Release**。当前 26.0.1 Beta1 属未验证组合，**但 HAP 构建已实测通过**，
+说明这个差异不构成阻塞。
+
+### 4. Flutter 的 channel 警告
+`Currently on an unknown channel` / `Upstream repository unknown source`。原因是
+`git clone` 而非官方安装器。**无害**，可通过设置 `FLUTTER_GIT_URL` 消除。
+
+### 5. iOS 有一张已吊销证书
+```
+"Apple Development: LIANG YAOWEN (4858S8438J)"  (CSSMERR_TP_CERT_REVOKED)
+```
+但 `flutter create` 已自动选中有效的 `3KKK3QFBV8` 并成功构建，**不阻塞**。
+建议仍在 Xcode 里删掉吊销那张，避免偶发选错。
+
+## 六、Host 侧待办（M0-b 需要）
+
+手机要连 Host，三件事未做：
+
+1. **Host 当前只监听 `127.0.0.1:58933`**，手机访问不到。需非回环启动：
+   ```sh
+   source tool/env.sh
+   dsh --profile web --no-open --host <局域网IP> --port 3080 \
+       --trusted-host <局域网IP>:3080
+   ```
+   本机 en0 当前 `10.13.146.32`。
+
+2. `--host` **不接受通配地址**（`0.0.0.0` 会被拒），必须写具体 IP。
+
+3. 必须加 `--trusted-host`，否则手机以 403 失败。
+
+## 七、M0 验证清单
+
+- [x] DevEco Studio ≥ 26.0.0（26.0.1）
+- [x] HarmonyOS SDK API 26
+- [x] 鸿蒙真机连接
+- [x] iOS 真机连接
+- [x] CocoaPods / Xcode / JDK
+- [x] 鸿蒙签名证书（已确认 UDID 匹配）
+- [x] **官方 Flutter 3.44.9**
+- [x] **CPF-Flutter 3.44.9+ohos-1.0.0**
+- [x] `flutter doctor` 除 channel 警告外全绿
+- [x] `flutter create --platforms ohos` 生成 `ohos/`
+- [x] **鸿蒙 HAP 构建成功**（待签名）
+- [x] **iOS 构建成功**
+- [ ] Android APK 构建（Gradle 首次下载中）
+- [ ] 鸿蒙真机安装运行（需签名）
+- [ ] iOS 真机安装运行
+- [ ] Android 模拟器运行
+- [ ] 纯 Dart CLI 打通 Host（`tool/probe`，需可访问的 Host）

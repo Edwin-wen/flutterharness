@@ -1,0 +1,37 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+*.iml
+.flutter-plugins
+.flutter-plugins-dependencies
+
+# HarmonyOS
+app/ohos/**/build/
+app/ohos/**/.hvigor/
+app/ohos/**/oh_modules/
+app/ohos/local.properties
+app/ohos/node_modules/
+
+# iOS
+app/ios/Pods/
+app/ios/.symlinks/
+app/ios/Flutter/Flutter.framework
+app/ios/Flutter/Flutter.podspec
+app/ios/Flutter/ephemeral/
+
+# Android
+app/android/.gradle/
+app/android/local.properties
+app/android/app/debug/
+app/android/app/profile/
+app/android/app/release/
+
+# macOS
+.DS_Store
+
+# Secrets: pairing material must never be committed.
+*.p12
+*.p7b
+*.cer
+*.key

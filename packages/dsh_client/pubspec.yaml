@@ -1,0 +1,20 @@
+name: dsh_client
+description: Pure-Dart client for the DeepSeek Harness HTTP/WebSocket API.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+
+dependencies:
+  # Pure-Dart HTTP; no native plugin, so it runs on Android, iOS and OHOS alike.
+  http: ^1.2.2
+  # Pure-Dart WebSocket; on mobile it resolves to dart:io.
+  web_socket_channel: ^3.0.1
+  # Used only for multipart responses and robust URI handling.
+  mime: ^2.0.0
+  crypto: ^3.0.5
+
+dev_dependencies:
+  test: ^1.25.8
+  lints: ^5.0.0

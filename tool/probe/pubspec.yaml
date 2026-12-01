@@ -1,0 +1,11 @@
+name: dsh_probe
+description: Minimal Dart CLI proving Harness protocol reachability without any UI.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: '>=3.10.0 <4.0.0'
+
+dependencies:
+  dsh_client:
+    path: ../../packages/dsh_client
