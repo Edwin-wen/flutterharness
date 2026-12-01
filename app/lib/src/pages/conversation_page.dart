@@ -7,6 +7,7 @@ import '../state/app_state.dart';
 import '../state/conversation_state.dart';
 import '../widgets/interaction_cards.dart';
 import '../widgets/markdown_body.dart';
+import '../platform/image_source.dart';
 import '../widgets/tool_card.dart';
 
 /// The conversation: transcript, pending interactions, composer.
@@ -29,6 +30,10 @@ class _ConversationPageState extends State<ConversationPage> {
   final _scrollController = ScrollController();
   final _composer = TextEditingController();
   final _composerFocus = FocusNode();
+  final _imageSource = ImageSourceFacade();
+
+  /// Images staged for the next prompt.
+  final List<PickedImage> _attachments = <PickedImage>[];
 
   /// Whether the view is pinned to the newest content.
   ///
@@ -97,11 +102,59 @@ class _ConversationPageState extends State<ConversationPage> {
 
   Future<void> _send() async {
     final text = _composer.text;
-    if (text.trim().isEmpty) return;
+    if (text.trim().isEmpty && _attachments.isEmpty) return;
+    final images = List<PickedImage>.of(_attachments);
     _composer.clear();
+    setState(_attachments.clear);
     _pinnedToBottom = true;
-    await _conversation.send(text);
+    await _conversation.send(text, images: images);
     _composerFocus.requestFocus();
+  }
+
+  /// Ask the platform for an image and stage it.
+  Future<void> _attach({required bool fromCamera}) async {
+    final result = await _imageSource.pick(fromCamera: fromCamera);
+    if (!mounted) return;
+    switch (result) {
+      case PickSuccess(:final image):
+        setState(() => _attachments.add(image));
+      case PickCancelled():
+        break;
+      case PickUnsupported(:final reason):
+        _toast('$reason，可以先发文字。');
+      case PickFailure(:final message):
+        _toast(message);
+    }
+  }
+
+  void _toast(String message) {
+    ScaffoldMessenger.maybeOf(context)
+        ?.showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  Future<void> _pickSource() async {
+    final choice = await showModalBottomSheet<String>(
+      context: context,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library_outlined),
+              title: const Text('从相册选择'),
+              onTap: () => Navigator.of(context).pop('gallery'),
+            ),
+            ListTile(
+              leading: const Icon(Icons.photo_camera_outlined),
+              title: const Text('拍照'),
+              onTap: () => Navigator.of(context).pop('camera'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    await _attach(fromCamera: choice == 'camera');
   }
 
   @override
@@ -178,6 +231,9 @@ class _ConversationPageState extends State<ConversationPage> {
             enabled: widget.app.isConnected,
             sending: conversation.sending || conversation.running,
             onSend: _send,
+            onAttach: _pickSource,
+            attachments: _attachments,
+            onRemoveAttachment: (index) => setState(() => _attachments.removeAt(index)),
           ),
         ],
       ),
@@ -496,6 +552,9 @@ class _Composer extends StatelessWidget {
     required this.enabled,
     required this.sending,
     required this.onSend,
+    required this.onAttach,
+    required this.attachments,
+    required this.onRemoveAttachment,
   });
 
   final TextEditingController controller;
@@ -503,6 +562,9 @@ class _Composer extends StatelessWidget {
   final bool enabled;
   final bool sending;
   final VoidCallback onSend;
+  final VoidCallback onAttach;
+  final List<PickedImage> attachments;
+  final void Function(int index) onRemoveAttachment;
 
   @override
   Widget build(BuildContext context) {
@@ -515,38 +577,118 @@ class _Composer extends StatelessWidget {
           color: theme.colorScheme.surface,
           border: Border(top: BorderSide(color: theme.colorScheme.outlineVariant)),
         ),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Expanded(
-              child: TextField(
-                controller: controller,
-                focusNode: focusNode,
-                enabled: enabled,
-                minLines: 1,
-                maxLines: 5,
-                textInputAction: TextInputAction.newline,
-                style: const TextStyle(fontSize: 14.5),
-                decoration: InputDecoration(
-                  isDense: true,
-                  hintText: enabled ? '发消息给 Harness…' : '未连接',
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+            if (attachments.isNotEmpty)
+              Padding(
+                padding: const EdgeInsets.only(bottom: 8),
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (var index = 0; index < attachments.length; index++)
+                      _AttachmentChip(
+                        image: attachments[index],
+                        onRemove: () => onRemoveAttachment(index),
+                      ),
+                  ],
                 ),
               ),
-            ),
-            const SizedBox(width: 8),
-            IconButton.filled(
-              onPressed: enabled ? onSend : null,
-              icon: const Icon(Icons.arrow_upward),
-              tooltip: '发送',
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                IconButton(
+                  onPressed: enabled ? onAttach : null,
+                  icon: const Icon(Icons.add_photo_alternate_outlined),
+                  tooltip: '添加图片',
+                ),
+                Expanded(
+                  child: TextField(
+                    controller: controller,
+                    focusNode: focusNode,
+                    enabled: enabled,
+                    minLines: 1,
+                    maxLines: 5,
+                    // Newline stays available: prompts are multi-line prose, and
+                    // send is a separate button.
+                    textInputAction: TextInputAction.newline,
+                    style: const TextStyle(fontSize: 14.5),
+                    decoration: InputDecoration(
+                      isDense: true,
+                      hintText: enabled ? '发消息给 Harness…' : '未连接',
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 10,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                IconButton.filled(
+                  onPressed: enabled ? onSend : null,
+                  icon: const Icon(Icons.arrow_upward),
+                  tooltip: '发送',
+                ),
+              ],
             ),
           ],
         ),
       ),
+    );
+  }
+}
+
+/// One staged image, with a thumbnail so the user sees what they attached.
+class _AttachmentChip extends StatelessWidget {
+  const _AttachmentChip({required this.image, required this.onRemove});
+
+  final PickedImage image;
+  final VoidCallback onRemove;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: Image.memory(
+            image.bytes,
+            width: 64,
+            height: 64,
+            fit: BoxFit.cover,
+            // A corrupt or unsupported encode must not take the composer down.
+            errorBuilder: (context, error, stack) => Container(
+              width: 64,
+              height: 64,
+              color: theme.colorScheme.surfaceContainerHighest,
+              child: const Icon(Icons.broken_image_outlined, size: 20),
+            ),
+          ),
+        ),
+        Positioned(
+          top: -6,
+          right: -6,
+          child: Material(
+            color: theme.colorScheme.surfaceContainerHighest,
+            shape: const CircleBorder(),
+            child: InkWell(
+              customBorder: const CircleBorder(),
+              onTap: onRemove,
+              child: const Padding(
+                padding: EdgeInsets.all(2),
+                child: Icon(Icons.close, size: 14),
+              ),
+            ),
+          ),
+        ),
+      ],
     );
   }
 }

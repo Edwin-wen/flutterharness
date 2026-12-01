@@ -92,8 +92,8 @@ M2 应把它放进 Keychain/Keystore/HUKS —— 那需要先有平台抽象层�
 |---|---|
 | `user-questions` 真实请求 | 只做了 widget 测试与解码测试，**没有触发到真实提问** |
 | 审批 `cancel` 帧 | 只做了代码路径，**未观测到真实取消** |
-| 图片/文件附件上传 | 未实现 |
-| iOS 真机运行 | 构建通过，**安装仍被 Apple ID 登录挡住** |
+| 图片附件上传 | ✅ 已实现；**协议层已对真 Host 验证**（见 §12），相册/相机选择在鸿蒙上降级 |
+| iOS 真机运行 | ✅ 构建、签名、安装、启动均成功；视觉验证用模拟器（§11） |
 | HarmonyOS 真机运行 | ✅ **已安装并跑通**（见下） |
 
 ## 10. 鸿蒙真机验证结果（2026-12-01）
@@ -113,3 +113,72 @@ owned by edwin, 5 bytes"，即审批通过后命令真的执行了。
 
 > 注意：`--dart-define` 会把 token 编进 HAP。上面这次只是为了无键盘环境下的验证。
 > 正式包不要带这个参数。
+
+## 11. iOS：真机可装，截图要用模拟器
+
+Apple ID 重新登录后，命令行签名链路打通：
+
+```
+flutter build ios --debug         → Runner.app（Apple Development: LIANG YAOWEN，team YK4WKE5WAM）
+xcrun devicectl device install app --device <udid> build/ios/iphoneos/Runner.app   → App installed
+xcrun devicectl device process launch --device <udid> com.edwin.flutterharness    → Launched
+```
+
+**截图不能这样拿**：`idevicescreenshot`（Flutter 自带）需要挂载开发者镜像，
+否则报 `Could not start screenshotr service: Invalid service`。
+
+所以视觉验证改走模拟器，它本地原生运行、不需要镜像：
+
+```sh
+flutter build ios --simulator --debug --dart-define=DSH_LAUNCH_URL=…
+xcrun simctl boot <udid> && xcrun simctl install booted build/ios/iphonesimulator/Runner.app
+xcrun simctl launch booted com.edwin.flutterharness
+xcrun simctl io booted screenshot /tmp/sim.png
+```
+
+实测通过：会话列表、连接状态、中文排版都正常。
+
+## 12. 图片附件：协议已通，选择能力分平台降级
+
+`session/prompt` 的 content 直接接受内联 base64 图片：
+
+```jsonc
+{ "type": "image", "mediaType": "image/png", "data": "<base64>", "name": "shot.png" }
+```
+
+**已对真 Host 验证**：`tool/probe/bin/image_probe.dart` 发送一张真实 PNG，
+Host 接受 prompt 并完成轮次（`IMAGE TURN COMPLETED`）。Host 会按字节校验声明的
+媒体类型，所以客户端必须**嗅探 magic bytes** 而不是相信文件扩展名——否则一个改名的
+文件会让整条 prompt 被拒。
+
+**选择能力**：`image_picker` 有 Android/iOS 实现，**没有 OpenHarmony 实现**。
+因此它被包在 `app/lib/src/platform/image_source.dart` 门面后面，返回四态之一：
+
+| 结果 | 含义 |
+|---|---|
+| `PickSuccess` | 拿到图片 |
+| `PickCancelled` | 用户取消 |
+| `PickUnsupported` | 平台没有这个能力（鸿蒙）→ 提示"可以先发文字" |
+| `PickFailure` | 真正出错（如尺寸超限） |
+
+鸿蒙上 `flutter build hap` 仍能通过（插件只是不会被注册），运行时抛
+`MissingPluginException`，由门面翻译成可读提示，而不是崩溃或静默。
+
+**iOS 必需的两条 Info.plist 声明**（缺了会在打开选择器瞬间被系统杀掉）：
+`NSPhotoLibraryUsageDescription`、`NSCameraUsageDescription`。已添加。
+
+## 13. 一条关于测试手段的教训
+
+模拟器上靠 `adb shell input tap x y` 点击审批按钮**不可靠**：输入法弹出/收起动画期间
+掉帧严重（日志里成片 `Missed SF frame ... IME_INSETS_SHOW_ANIMATION`，甚至 Activity
+重建），内容也在流式更新，截图量出的坐标在下一次触摸时已经失效。我为此浪费了多轮。
+
+正确做法是把链路拆成能确定性验证的三段，全部覆盖：
+
+| 环节 | 手段 |
+|---|---|
+| 按钮 → 回调 | widget 测试（直接 pump 卡片并点 finder） |
+| 回调 → 线上载荷 | `InteractionResponder` + 假 `RpcCaller` 断言精确 JSON |
+| 载荷 → Host | CLI 探针（`approval_probe.dart`，真 Host、真审批、真完成） |
+
+**结论**：像素级点击不是验证手段。真机截图只用来确认"长得对"。

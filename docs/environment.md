@@ -207,7 +207,7 @@ DevEco **26.0.0 Release**。当前 26.0.1 Beta1 属未验证组合，**但 HAP �
 - [x] **iOS 构建成功**
 - [x] Android APK 构建
 - [x] 鸿蒙真机安装运行（DevEco 自动签名已按新包名重签，`hdc install` 成功）
-- [ ] iOS 真机安装运行（待 Xcode 重新登录 Apple ID）
+- [x] iOS 真机安装运行（`devicectl install` + `launch` 成功）
 - [x] Android 模拟器运行（已安装、启动、连上真 Host）
 - [x] 纯 Dart CLI 打通 Host（`tool/probe`，已对真 Host 实测）
 - [x] Android 模拟器内 App 连真 Host 成功（`session/list` + `session/follow`）

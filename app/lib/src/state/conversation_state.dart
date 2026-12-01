@@ -4,6 +4,7 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:dsh_client/generated.dart';
 import 'package:flutter/foundation.dart';
 
+import '../platform/image_source.dart';
 import 'app_state.dart';
 
 /// Drives one open conversation: history, live stream, sending, cancelling.
@@ -157,10 +158,14 @@ class ConversationState extends ChangeNotifier {
     notifyListeners();
   }
 
-  /// Send one user turn.
-  Future<void> send(String text) async {
+  /// Send one user turn, optionally with images.
+  ///
+  /// Images ride inside the prompt as inline base64 blocks, which the Host
+  /// verifies against its own media-type and size limits before admitting the
+  /// message.
+  Future<void> send(String text, {List<PickedImage> images = const <PickedImage>[]}) async {
     final trimmed = text.trim();
-    if (trimmed.isEmpty) return;
+    if (trimmed.isEmpty && images.isEmpty) return;
     final rpc = app.rpc;
     if (rpc == null) {
       _error = '尚未连接 Host';
@@ -179,7 +184,8 @@ class ConversationState extends ChangeNotifier {
           'sessionId': sessionId,
           'mode': 'queue',
           'content': [
-            {'type': 'text', 'text': trimmed},
+            if (trimmed.isNotEmpty) {'type': 'text', 'text': trimmed},
+            for (final image in images) image.toContentBlock(),
           ],
         },
       });

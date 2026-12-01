@@ -86,13 +86,14 @@ dart run tool/probe/bin/probe.dart --url "<dsh web: 的完整 URL>" --watch
 | 审批 | `approval/request` 弹出、回应、处理 cancel |
 | 提问 | `user-questions/request` 选项渲染、回应 |
 | 中断 | 取消当前轮次（运行中出现停止按钮） |
+| 图片 | 相册/拍照 → 内联 base64 发送（鸿蒙无选择器，降级提示） |
 
 ### 刻意不做
 
 - 搜索、任务视图、子 agent 树（仅列出，不展开）
 - 推送通知
 - 多 Host 切换
-- 图片/文件附件上传（协议已明确，UI 未做）
+- 文件（非图片）附件上传
 - 配对持久化（见 m1-notes 的理由）
 
 ### 出口标准
