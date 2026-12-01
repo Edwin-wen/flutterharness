@@ -57,7 +57,7 @@ export 'src/transport/mux.dart'
         remoteEventStreamEndpoint,
         remoteStreamMuxPath;
 export 'src/transport/mux_connection.dart' show MuxConnection;
-export 'src/transport/unary_rpc.dart' show UnaryRpc;
+export 'src/transport/unary_rpc.dart' show RpcCaller, UnaryRpc;
 export 'src/models/session.dart'
     show
         AssistantStreamAttempt,

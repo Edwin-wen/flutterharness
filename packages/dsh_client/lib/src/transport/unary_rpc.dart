@@ -18,11 +18,25 @@ import '../errors.dart';
 import 'auth.dart';
 import 'envelope.dart';
 
+/// The one operation higher layers need from a transport.
+///
+/// Depending on an interface rather than the concrete [UnaryRpc] is what makes
+/// the approval reply testable: a fake can assert the exact payload that would
+/// go on the wire, without a device or a Host.
+abstract interface class RpcCaller {
+  /// Call `<namespace>/<method>` and return the decoded result value.
+  Future<Object?> call(
+    String endpoint,
+    Map<String, Object?> args, {
+    Duration? timeout,
+  });
+}
+
 /// Issues unary calls against one authenticated Host.
 ///
 /// Deliberately unaware of namespaces and payload shapes: the generated layer
 /// owns those, this owns correlation, framing and transport failure mapping.
-final class UnaryRpc {
+final class UnaryRpc implements RpcCaller {
   UnaryRpc({
     required this.session,
     HttpClient? httpClient,
@@ -42,6 +56,7 @@ final class UnaryRpc {
   /// Throws [DshRemoteError] when the Host reports a business failure,
   /// [DshTrustError]/[DshAuthError] for fence and credential rejections, and
   /// [DshTransportError] for anything that never produced an envelope.
+  @override
   Future<Object?> call(
     String endpoint,
     Map<String, Object?> args, {

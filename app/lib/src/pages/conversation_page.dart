@@ -108,6 +108,11 @@ class _ConversationPageState extends State<ConversationPage> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final conversation = _conversation;
+    // Snapshot the queue once: the closures below must act on the card that was
+    // on screen when the user tapped, not on whatever is first after the queue
+    // shifts underneath them.
+    final approvals = conversation.approvals;
+    final head = approvals.isEmpty ? null : approvals.first;
 
     return Scaffold(
       appBar: AppBar(
@@ -153,11 +158,13 @@ class _ConversationPageState extends State<ConversationPage> {
           Expanded(child: _buildTranscript(context, conversation)),
           // Approvals sit above the composer because they block the turn: the
           // agent cannot continue until one is answered.
-          for (final approval in conversation.approvals)
+          if (head != null)
             ApprovalCard(
-              approval: approval,
-              onDecide: (outcome) => conversation.answerApproval(approval, outcome),
-              onDecline: () => widget.app.declineInteraction(approval.eventId),
+              approval: head,
+              position: 1,
+              total: approvals.length,
+              onDecide: (outcome) => conversation.answerApproval(head, outcome),
+              onDecline: () => widget.app.declineInteraction(head.eventId),
             ),
           for (final question in conversation.questions)
             QuestionCard(

@@ -97,6 +97,49 @@ void main() {
       expect(outcome, ApprovalOutcome.rejected);
     });
 
+    testWidgets('a queue shows its position and the remaining count',
+        (tester) async {
+      // A single user action can trigger several escalations; without a counter
+      // the user answers one and is surprised by the next.
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: ApprovalCard(
+            approval: approvalRequest(),
+            position: 1,
+            total: 3,
+            onDecide: (_) {},
+            onDecline: () {},
+          ),
+        ),
+      ));
+      expect(find.text('需要授权（1 / 3）'), findsOneWidget);
+      expect(find.text('答完这个还有 2 个'), findsOneWidget);
+    });
+
+    testWidgets('a long reason does not displace the actions', (tester) async {
+      final longReason = List.filled(40, 'escalate sandbox to danger-full-access:').join(' ');
+      await tester.pumpWidget(MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              const Spacer(),
+              ApprovalCard(
+                approval: approvalRequest(reason: longReason),
+                onDecide: (_) {},
+                onDecline: () {},
+              ),
+            ],
+          ),
+        ),
+      ));
+      // The buttons must remain tappable at a bounded height; a thumb that
+      // reaches them must not be thrown off by a verbose justification.
+      final allow = find.text('允许一次');
+      expect(allow, findsOneWidget);
+      final size = tester.getSize(find.byType(ApprovalCard));
+      expect(size.height, lessThan(400));
+    });
+
     testWidgets('交给其他端 hands the request back', (tester) async {
       var declined = false;
       await tester.pumpWidget(MaterialApp(

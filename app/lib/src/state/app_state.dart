@@ -4,6 +4,8 @@ import 'package:dsh_client/dsh_client.dart';
 import 'package:dsh_client/generated.dart';
 import 'package:flutter/foundation.dart';
 
+import 'interaction_responder.dart';
+
 /// Outcome of a pending human interaction, keyed by the Host's event id.
 final class PendingApproval {
   PendingApproval({
@@ -309,15 +311,24 @@ class AppState extends ChangeNotifier {
     await _reply(eventId, RemoteEventReply.next);
   }
 
-  Future<void> _reply(String eventId, RemoteEventReply reply) async {
-    final clientId = _eventsClientId;
+  /// Sends answers to pending interactions.
+  ///
+  /// Read lazily so it always cites the current event-stream generation.
+  InteractionResponder? get _responder {
     final rpc = _client?.rpc;
-    if (clientId == null || rpc == null) return;
+    if (rpc == null) return null;
+    return InteractionResponder(rpc: rpc, clientId: () => _eventsClientId);
+  }
+
+  Future<void> _reply(String eventId, RemoteEventReply reply) async {
+    final responder = _responder;
+    if (responder == null) return;
     try {
-      await rpc.call(
-        remoteEventResultEndpoint,
-        buildEventResultArgs(clientId: clientId, eventId: eventId, reply: reply),
-      );
+      final sent = await responder.reply(eventId, reply);
+      if (!sent) {
+        _error = '事件通道尚未就绪，这次应答没有发送。请稍后重试。';
+        notifyListeners();
+      }
     } on DshException catch (error) {
       _error = describeFailure(error);
       notifyListeners();
