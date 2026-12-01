@@ -49,7 +49,7 @@ PUB_HOSTED_URL=https://pub.flutter-io.cn
 
 三端产物均已生成，且 **Android 已在模拟器上实际安装、启动、连上真 Host**。
 
-### 唯一未通的环节：鸿蒙 HAP 签名
+### 鸿蒙 HAP 签名
 
 构建成功但没有签名，`flutter build hap` 提示：
 
@@ -98,7 +98,30 @@ PUB_HOSTED_URL=https://pub.flutter-io.cn
 | JDK | 17.0.14 |
 | 鸿蒙签名证书 | `~/.ohos/config/` 7 套，其中 1 套匹配本机 |
 
-## 五、剩余问题（按优先级）
+## 五、装到真机：两个一次性人工步骤
+
+三端**构建**全部通过，但要把包装上真机，各有一道需要人工授权的门，都无法用脚本绕过：
+
+| 平台 | 阻塞 | 需要你做什么 | 耗时 |
+|---|---|---|---|
+| HarmonyOS | `.p12` 的 `storePassword`/`keyPassword` 被 DevEco 加密保存 | DevEco 打开 `app/ohos` → File → Project Structure → Signing Configs → 勾选 **Automatically generate signature** | 1 分钟 |
+| iOS | Apple ID `591120836@qq.com` 登录凭据被拒 | Xcode → Settings → Accounts → 重新登录该 Apple ID | 2 分钟 |
+
+两条都只需做一次；之后命令行 `flutter run -d <device>` 即可直接安装。
+
+### iOS 的具体报错
+
+```
+error: The operation couldn't be completed. Unable to log in with account
+'591120836@qq.com'. The login details for account were rejected.
+error: No profiles for 'com.deepseek.harnessMobile' were found
+```
+
+本机 `~/Library/MobileDevice/Provisioning Profiles/` 为**空**，说明从未成功拉取过 profile。
+Xcode 里已配好 `DEVELOPMENT_TEAM = K8SZVR7T4B`（Personal Team）与自动签名，
+只等账号重新登录后由 Xcode 自动创建。
+
+## 六、剩余问题（按优先级）
 
 ### 1. 鸿蒙 HAP 签名 —— 需人工点一次
 见上文。不影响代码开发，只影响"装到鸿蒙真机"。
@@ -122,7 +145,7 @@ DevEco **26.0.0 Release**。当前 26.0.1 Beta1 属未验证组合，**但 HAP �
 但 `flutter create` 已自动选中有效的 `3KKK3QFBV8` 并成功构建，**不阻塞**。
 建议仍在 Xcode 里删掉吊销那张，避免偶发选错。
 
-## 六、Host 侧待办（M0-b 需要）
+## 七、Host 侧待办（M0-b 需要）
 
 手机要连 Host，三件事未做：
 
@@ -137,28 +160,6 @@ DevEco **26.0.0 Release**。当前 26.0.1 Beta1 属未验证组合，**但 HAP �
 2. `--host` **不接受通配地址**（`0.0.0.0` 会被拒），必须写具体 IP。
 
 3. 必须加 `--trusted-host`，否则手机以 403 失败。
-
-## 七、M0 验证清单
-
-- [x] DevEco Studio ≥ 26.0.0（26.0.1）
-- [x] HarmonyOS SDK API 26
-- [x] 鸿蒙真机连接
-- [x] iOS 真机连接
-- [x] CocoaPods / Xcode / JDK
-- [x] 鸿蒙签名证书（已确认 UDID 匹配）
-- [x] **官方 Flutter 3.44.9**
-- [x] **CPF-Flutter 3.44.9+ohos-1.0.0**
-- [x] `flutter doctor` 除 channel 警告外全绿
-- [x] `flutter create --platforms ohos` 生成 `ohos/`
-- [x] **鸿蒙 HAP 构建成功**（待签名）
-- [x] **iOS 构建成功**
-- [x] Android APK 构建
-- [ ] 鸿蒙真机安装运行（需签名）
-- [ ] iOS 真机安装运行
-- [x] Android 模拟器运行
-- [x] 纯 Dart CLI 打通 Host（`tool/probe`，已对真 Host 实测）
-- [x] Android 模拟器内 App 连真 Host 成功（`session/list` + `session/follow`）
-
 
 ## 八、Host 侧已完成的配置（2026-12-01）
 
@@ -177,3 +178,24 @@ DevEco **26.0.0 Release**。当前 26.0.1 Beta1 属未验证组合，**但 HAP �
        --trusted-host 10.13.146.32:3080
    ```
    详见 [../tool/setup_host.md](../tool/setup_host.md)。
+
+## 九、M0 验证清单
+
+- [x] DevEco Studio ≥ 26.0.0（26.0.1）
+- [x] HarmonyOS SDK API 26
+- [x] 鸿蒙真机连接
+- [x] iOS 真机连接
+- [x] CocoaPods / Xcode / JDK
+- [x] 鸿蒙签名证书（已确认 UDID 匹配）
+- [x] **官方 Flutter 3.44.9**
+- [x] **CPF-Flutter 3.44.9+ohos-1.0.0**
+- [x] `flutter doctor` 除 channel 警告外全绿
+- [x] `flutter create --platforms ohos` 生成 `ohos/`
+- [x] **鸿蒙 HAP 构建成功**（待签名）
+- [x] **iOS 构建成功**
+- [x] Android APK 构建
+- [ ] 鸿蒙真机安装运行（待 DevEco 一次性自动签名）
+- [ ] iOS 真机安装运行（待 Xcode 重新登录 Apple ID）
+- [x] Android 模拟器运行（已安装、启动、连上真 Host）
+- [x] 纯 Dart CLI 打通 Host（`tool/probe`，已对真 Host 实测）
+- [x] Android 模拟器内 App 连真 Host 成功（`session/list` + `session/follow`）
