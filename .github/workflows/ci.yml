@@ -1,0 +1,133 @@
+# CI for the Harness mobile client.
+#
+# What runs here and what cannot:
+#
+#   analyze + test   every package, Ubuntu
+#   android          debug APK, Ubuntu (Android SDK is on the runner image)
+#   ios              debug build without signing, macOS
+#   harmonyos        NOT HERE — see "Why there is no HarmonyOS job" below
+#
+# The Flutter version is pinned to the same 3.44.9 the project is developed
+# against (docs/adr/0002-flutter-version-strategy.md). A drifting patch release
+# would show up as a protocol-codegen diff rather than as a failing test, so the
+# pin is the thing that makes these results meaningful.
+
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  FLUTTER_VERSION: 3.44.9
+
+jobs:
+  analyze-and-test:
+    name: Analyze and test
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Toolchain versions
+        run: flutter --version
+
+      # Separate from the test step on purpose: an analyzer error is a different
+      # kind of failure from a broken assertion, and both should be visible.
+      - name: Analyze
+        run: |
+          set -eux
+          (cd packages/dsh_client && dart pub get && dart analyze)
+          (cd packages/direct_llm && dart pub get && dart analyze)
+          (cd tool/gen_api      && dart pub get && dart analyze)
+          (cd tool/probe        && dart pub get && dart analyze)
+          (cd app               && flutter pub get && flutter analyze)
+
+      - name: Test
+        run: |
+          set -eux
+          (cd packages/dsh_client && dart test)
+          (cd packages/direct_llm && dart test)
+          (cd tool/gen_api        && dart test)
+          (cd app                 && flutter test)
+
+  android:
+    name: Build Android APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      # Debug, not release: a release APK needs the signing keystore, which is
+      # deliberately not in the repository.
+      - name: Build debug APK
+        run: |
+          set -eux
+          cd app
+          flutter pub get
+          flutter build apk --debug
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: app-debug-apk
+          path: app/build/app/outputs/flutter-apk/app-debug.apk
+          if-no-files-found: error
+
+  ios:
+    name: Build iOS (unsigned)
+    runs-on: macos-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      # --no-codesign keeps this runnable without the signing team in
+      # app/ios/Runner.xcodeproj; it still compiles the whole Runner target.
+      - name: Build iOS
+        run: |
+          set -eux
+          cd app
+          flutter pub get
+          flutter build ios --debug --no-codesign
+
+  # Why there is no HarmonyOS job
+  # -----------------------------
+  # A HAP build needs the OpenHarmony fork of Flutter plus DevEco Studio's
+  # hvigor/ohpm, and the SDK it targets (runtimeOS: HarmonyOS) is not on any
+  # GitHub-hosted image. Vendoring a multi-gigabyte IDE into a workflow is not
+  # something this repository should do, so HarmonyOS stays a local check:
+  #
+  #   source tool/env.sh && use_ohos && cd app && flutter build hap --debug
+  #
+  # If a self-hosted macOS runner with DevEco installed is ever available, the
+  # job is four lines — the command above is the whole test.
