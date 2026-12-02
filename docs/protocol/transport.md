@@ -58,6 +58,28 @@ GET /connect?token=<launch-token>&interactions=answer
 `trustedHosts` 条目必须是**裸 authority**（`host` 或 `host:port`），大小写规范化后原样回写。
 带路径、带 userinfo、零填充端口、非规范 IP 写法都会**在插件加载阶段**直接失败。
 
+### 3.1 IPv6 的 authority 必须带方括号
+
+IPv6 字面量里本来就有冒号，`::1:3090` 这种写法无法判断哪部分是端口，所以 authority 统一用
+方括号形式。这不是可选风格——**cookie 签的就是这一种**。实测解出 `/connect` 下发的 cookie
+载荷：
+
+```
+{"version":2,"authority":"[::1]:3090","id":"…","issuedAt":…,"expiresAt":…}
+```
+
+因此客户端发 `Host` 头、比对 audience、拼 mux URL 时都必须用 `[addr]:port`。发成
+`::1:3090` 会同时挂掉信任栅栏和 audience 比对，而且这个字符串**连 URL 都解析不了**
+（Dart 直接抛 `FormatException: Invalid port`）——所以错误会表现为配对阶段就崩，而不是 403。
+
+三种输入的口径**故意不一样**，实测确认：
+
+| 位置 | IPv6 写法 | 裸写会怎样 |
+|---|---|---|
+| `--host` 绑定地址 | `--host ::1`（裸字面量） | 正常 |
+| `--trusted-host` | `--trusted-host [fda8::2]:3090` | 启动即失败：`is not a bare host[:port] authority` |
+| 打印出的 URL / cookie authority | `http://[::1]:3090/` | — |
+
 ## 4. 一元 RPC
 
 ### 4.1 请求

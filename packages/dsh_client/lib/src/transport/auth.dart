@@ -52,14 +52,40 @@ final class HostAuthority {
 
   bool get isSecure => scheme == 'https';
 
+  /// Whether [host] is an IPv6 literal.
+  ///
+  /// `Uri.host` returns an IPv6 address without its brackets, so a colon is the
+  /// only signal that the literal needs bracketing again when it is rendered.
+  bool get isIpv6 => host.contains(':');
+
+  /// A link-local IPv6 address (`fe80::/10`).
+  ///
+  /// These are only reachable inside one link and require a zone id (`%en0`) that
+  /// has no meaning on another device, so a phone can never dial one. Worth
+  /// naming at pairing time instead of failing as a timeout later.
+  bool get isLinkLocalIpv6 {
+    if (!isIpv6) return false;
+    final first = host.split(':').first.toLowerCase();
+    if (first.isEmpty) return false;
+    final value = int.tryParse(first, radix: 16);
+    // fe80::/10 covers fe80–febf.
+    return value != null && value >= 0xfe80 && value <= 0xfebf;
+  }
+
   /// The `Host` header value / cookie audience, with the default port elided.
   ///
   /// The Host normalises default ports away before comparing, so `:443` on
   /// https and `:80` on http must not appear here or the audience will not
   /// match what the Host signed.
+  ///
+  /// IPv6 literals are re-bracketed: `::1:3080` is ambiguous, and the cookie the
+  /// Host signs carries `[::1]:3080`. Sending the unbracketed form fails the
+  /// trust fence and the audience check at once, and it cannot even be parsed as
+  /// a URL afterwards.
   String get authority {
     final isDefaultPort = (isSecure && port == 443) || (!isSecure && port == 80);
-    return isDefaultPort ? host : '$host:$port';
+    final renderedHost = isIpv6 ? '[$host]' : host;
+    return isDefaultPort ? renderedHost : '$renderedHost:$port';
   }
 
   /// Origin with no trailing slash, e.g. `http://192.168.1.23:3080`.

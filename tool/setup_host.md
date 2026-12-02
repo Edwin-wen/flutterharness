@@ -52,6 +52,56 @@ dsh --profile web --no-open --host 10.13.146.32 --port 3080 \
 Both flags are one setting; supplying one is a usage error, and unreadable or
 mismatched material fails startup rather than falling back to HTTP.
 
+## Reaching the Host from another subnet (IPv6)
+
+`--host` takes one **IPv6 literal** as well as IPv4 — pass it bare, without
+brackets:
+
+```sh
+dsh --profile web --no-open --host fd00::2 --port 3080 \
+    --trusted-host "[fd00::2]:3080"
+```
+
+Note the asymmetry, which is not a typo: `--host` is a bind address and takes the
+bare literal, while `--trusted-host` is an authority and takes the **bracketed**
+form. A bare IPv6 entry stops the Host at load with
+`is not a bare host[:port] authority`.
+
+The URL it prints is bracketed, and that bracketed authority is what the session
+cookie is signed over:
+
+```
+dsh web: http://[fd00::2]:3080/?token=...
+```
+
+Find an address to bind:
+
+```sh
+ifconfig | grep inet6          # ignore ::1 and fe80:: for this purpose
+```
+
+### What IPv6 does and does not fix
+
+It removes **NAT**, not **routing**. Two hosts on different IPv4 subnets usually
+fail because one side is behind NAT or has no route; IPv6 helps only when both
+ends actually hold routable addresses. Three kinds exist, and only two are usable
+from a phone:
+
+| Address kind | Range | Usable from the phone? |
+|---|---|---|
+| Link-local | `fe80::/10` | **No.** It never leaves one link, and the zone id (`%en0`) is meaningless on another device. The app rejects it at pairing time instead of timing out. |
+| ULA | `fd00::/8` | Yes, if the same site routes it — typical for a VPN or a home router with IPv6 enabled. |
+| Global | `2001:…` | Yes, subject to the firewall in between. |
+
+If both machines are on the same VPN, the ULA is usually the right choice: it does
+not change when the network does, and nothing has to be exposed to the internet.
+
+### Firewall
+
+macOS blocks incoming connections per application. If the Host answers on the
+machine itself but the phone times out, check System Settings → Network →
+Firewall before suspecting the address.
+
 ## Pairing
 
 The startup line carries a one-time token:

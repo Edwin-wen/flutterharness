@@ -1,3 +1,4 @@
+import 'package:dsh_client/dsh_client.dart';
 import 'package:flutter/material.dart';
 
 import '../app.dart';
@@ -39,6 +40,16 @@ class _PairingPageState extends State<PairingPage> {
     final text = _controller.text.trim();
     if (text.isEmpty) {
       setState(() => _error = '请输入 Host 启动时打印的完整地址。');
+      return;
+    }
+    // A link-local address only works inside one link, via a zone id (`%en0`)
+    // that means nothing on the phone. Attempting it produces a timeout that
+    // looks like "wrong network", so say what it actually is.
+    final parsed = parseLaunchUrl(text);
+    if (parsed != null && parsed.authority.isLinkLocalIpv6) {
+      setState(() => _error =
+          '这是链路本地 IPv6 地址（fe80::/10），只有同一链路上、且带着作用域 id 的设备能用它，'
+          '手机拨不通。请改用 Host 的全局地址或 ULA（如 fd00::、2001:…）。');
       return;
     }
     setState(() {

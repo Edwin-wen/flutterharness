@@ -92,6 +92,22 @@ void main() {
     expect(find.textContaining('地址里没有 token'), findsOneWidget);
   });
 
+  testWidgets('a link-local IPv6 line is explained, not dialled',
+      (tester) async {
+    await pumpApp(tester, Harness());
+    await openHarnessMode(tester);
+
+    await tester.enterText(
+      find.byType(TextField),
+      'http://[fe80::1]:3080/?token=abc',
+    );
+    await tester.tap(find.text('连接'));
+    await tester.pump();
+
+    // Dialing it would spend 15 seconds timing out and then blame the network.
+    expect(find.textContaining('链路本地'), findsOneWidget);
+  });
+
   testWidgets('a saved direct endpoint skips the picker entirely',
       (tester) async {
     await pumpApp(
