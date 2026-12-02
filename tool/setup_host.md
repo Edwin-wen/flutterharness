@@ -1,5 +1,7 @@
 # Starting a Host the phone can reach
 
+English | [中文](setup_host.zh.md)
+
 The GUI the desktop app opens listens on `127.0.0.1` only, which a phone cannot
 reach. A phone-visible Host needs three deliberate changes.
 

@@ -1,17 +1,34 @@
-# harness_mobile
+# app
 
-A new Flutter project.
+English | [中文](README.zh.md)
 
-## Getting Started
+The Flutter application: one project for Android, iOS and HarmonyOS.
 
-This project is a starting point for a Flutter application.
+It holds no protocol knowledge. Everything about talking to a Host lives in
+[`packages/dsh_client`](../packages/dsh_client/), and the direct-endpoint client
+in [`packages/direct_llm`](../packages/direct_llm/); this directory is UI,
+state, and platform seams.
 
-A few resources to get you started if this is your first Flutter project:
+## Run
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+```sh
+cd ..
+source tool/env.sh        # picks a Flutter SDK and sets the mirrors
+cd app
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+flutter run               # Android / iOS (use_official)
+flutter run -d <ohos-id>  # HarmonyOS (use_ohos first)
+```
+
+## Layout
+
+```
+lib/src/app.dart          AppScope + root: chooses the mode (Host / direct / picker)
+lib/src/pages/            Screens
+lib/src/state/            AppState (Host), DirectChatState, conversation store
+lib/src/platform/         Credential store, local files, image picking
+lib/src/widgets/          Markdown, tool cards, interaction cards
+test/                     Widget and unit tests; no device required
+```
+
+Start with [`docs/`](../docs/README.md) at the repository root rather than here.

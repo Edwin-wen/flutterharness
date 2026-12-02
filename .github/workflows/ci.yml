@@ -30,6 +30,19 @@ env:
   FLUTTER_VERSION: 3.44.9
 
 jobs:
+  docs:
+    name: Check documentation
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+
+      # Every document must be readable in Chinese, and a translated pair must
+      # link both ways. Cheap enough to run first, so a broken link does not wait
+      # for the Flutter toolchain to download.
+      - name: Check docs
+        run: python3 tool/check_docs.py
+
   analyze-and-test:
     name: Analyze and test
     runs-on: ubuntu-latest

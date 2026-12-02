@@ -1,5 +1,7 @@
 # Protocol fixtures
 
+English | [中文](README.zh.md)
+
 Captured from a live Host, replayed by tests. A fixture is only valid for the
 Host version it came from; re-record after upgrading.
 
