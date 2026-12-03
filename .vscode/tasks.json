@@ -1,0 +1,104 @@
+{
+  // Portable build/test entry points for this repository.
+  //
+  // Two things make these worth sharing where an editor setting would not be:
+  //
+  //  * Every command resolves the repository root itself, so the tasks work
+  //    whether the workspace is the root or a subdirectory like app/.
+  //  * Every command sources tool/env.sh and names the SDK it wants, which is
+  //    the only way to pick between the two Flutter toolchains. An IDE can hold
+  //    one `dart.flutterSdkPath`; these tasks can hold both.
+  //
+  // Requires bash: tool/env.sh uses arrays and `unset`.
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "flutter: test all",
+      "detail": "dsh_client + direct_llm + gen_api + app (official SDK)",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "-c",
+        "set -e; cd \"$(git rev-parse --show-toplevel)\"; source tool/env.sh; use_official; (cd packages/dsh_client && dart test); (cd packages/direct_llm && dart test); (cd tool/gen_api && dart test); (cd app && flutter test)"
+      ],
+      "group": { "kind": "test", "isDefault": true },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "clear": true }
+    },
+    {
+      "label": "flutter: analyze all",
+      "detail": "Every package, official SDK",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "-c",
+        "set -e; cd \"$(git rev-parse --show-toplevel)\"; source tool/env.sh; use_official; for p in packages/dsh_client packages/direct_llm tool/gen_api tool/probe; do (cd \"$p\" && dart analyze); done; (cd app && flutter analyze)"
+      ],
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "clear": true }
+    },
+    {
+      "label": "flutter: build apk (debug)",
+      "detail": "Android, official SDK",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "-c",
+        "set -e; cd \"$(git rev-parse --show-toplevel)\"; source tool/env.sh; use_official; cd app; flutter build apk --debug"
+      ],
+      "group": { "kind": "build", "isDefault": true },
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "clear": true }
+    },
+    {
+      "label": "flutter: build ios (unsigned, macOS)",
+      "detail": "No codesign: needs an installed signing team to go further",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "-c",
+        "set -e; cd \"$(git rev-parse --show-toplevel)\"; source tool/env.sh; use_official; cd app; flutter build ios --debug --no-codesign"
+      ],
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "clear": true }
+    },
+    {
+      "label": "flutter: build hap (debug)",
+      "detail": "HarmonyOS, OHOS fork + DevEco SDK",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "-c",
+        "set -e; cd \"$(git rev-parse --show-toplevel)\"; source tool/env.sh; use_ohos; cd app; flutter build hap --debug"
+      ],
+      "group": "build",
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "clear": true }
+    },
+    {
+      "label": "flutter: prepare ohos",
+      "detail": "Regenerate the OHOS plugin set before building in DevEco Studio",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "-c",
+        "set -e; cd \"$(git rev-parse --show-toplevel)\"; ./tool/prepare_ohos.sh"
+      ],
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "clear": true }
+    },
+    {
+      "label": "docs: check",
+      "detail": "Every document is readable in Chinese and translated pairs link both ways",
+      "type": "shell",
+      "command": "bash",
+      "args": [
+        "-c",
+        "set -e; cd \"$(git rev-parse --show-toplevel)\"; python3 tool/check_docs.py"
+      ],
+      "problemMatcher": [],
+      "presentation": { "reveal": "always", "clear": true }
+    }
+  ]
+}

@@ -282,6 +282,26 @@ const filteredPlugins = ohosPlugins.filter(plugin => plugin.native_build !== fal
 > 自愈补的是空列表。如果将来引入**带 ohos 实现的插件**，务必用 `prepare_ohos.sh` 或
 > `flutter build hap`（它会先跑 OHOS 的 pub get），否则插件不会被接进 hvigor。
 
+## 七点六、`flutter pub get` 在 OHOS 下返回 1（工具自身缺陷）
+
+用 OHOS SDK 跑 `flutter pub get` 时会看到：
+
+```
+Got dependencies!
+[!] No Hmos SDK found. Try setting the HOS_SDK_HOME environment variable.
+```
+
+退出码 **1**，但**依赖和 `.flutter-plugins-dependencies` 都已经写好了**（包含 `ohos` 键）。
+实测确认过：先删掉 `ohos` 键，跑一次 `pub get`，键被正确写回，退出码仍是 1。
+
+原因在 OHOS fork 的收尾自检：`pub get` 完成后它会调 `updateLocalProperties(requireHarmonySdk: true)`，
+那个检查拿的是 `context.get<HmosSdk>()`，和构建时用的解析路径不是同一条，于是即便构建
+（`flutter build hap`）能正常找到 SDK，这里仍然判空并抛错。SDK 是钉死的外部依赖，改不了。
+
+**处置**：不要让 `set -e` 直接吃这个退出码。`tool/prepare_ohos.sh` 现在**先删掉旧文件**，
+再把 `pub get` 的退出码降级为提示，最后**按结果判定**——文件存在且含 `ohos` 键才算成功。
+这样既不会被假失败打断，也不会掩盖真的失败（真失败时文件根本写不出来）。
+
 ## 八、Host 侧已完成的配置（2026-12-01）
 
 为了让手机能连上，Host 侧做了两处调整，均已生效：

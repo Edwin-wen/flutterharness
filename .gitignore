@@ -38,3 +38,9 @@ app/android/app/release/
 
 # DevEco automatic-signing output: contains the p12 passwords in plaintext.
 app/ohos/.sign/
+
+# Editor state is machine-specific. Only .vscode/tasks.json is shared (it holds
+# portable shell commands); an SDK path or debug config would not be.
+.idea/
+.vscode/settings.json
+.vscode/launch.json

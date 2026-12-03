@@ -58,6 +58,10 @@ cd app && flutter run -d <ohos-device-id>
 ./tool/prepare_ohos.sh
 ```
 
+In VS Code, `Cmd+Shift+B` runs the same commands as tasks
+([`.vscode/tasks.json`](.vscode/tasks.json)); each one picks its own SDK, so you
+do not have to remember which shell is active.
+
 Two SDKs are required and pinned to the same upstream version (`3.44.9`). The `+ohos`
 suffix is SemVer build metadata, not a version bump, so both carry Dart 3.12.2 and
 share one `lib/`. Rationale in [ADR-0002](docs/adr/0002-flutter-version-strategy.md);

@@ -58,6 +58,9 @@ cd app && flutter run -d <ohos-device-id>
 ./tool/prepare_ohos.sh
 ```
 
+VS Code 里按 `Cmd+Shift+B` 就是上面这些命令，已配成任务
+（[`.vscode/tasks.json`](.vscode/tasks.json)）。每个任务自己选 SDK，不用记当前终端是哪种。
+
 需要两套 SDK，且锁定同一个上游版本（`3.44.9`）。`+ohos` 后缀是 SemVer 的构建元数据，
 不是版本号提升，所以两边都是 Dart 3.12.2，共用一份 `lib/`。理由见
 [ADR-0002](docs/adr/0002-flutter-version-strategy.md)；两套 SDK 造成的那个坑写在
